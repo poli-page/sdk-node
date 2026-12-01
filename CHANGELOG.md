@@ -8,6 +8,15 @@ Upgrade steps for breaking changes are on the docs site's [migration page](https
 
 ## [Unreleased]
 
+### Added
+
+- Known error codes `API_KEY_EXPIRED` (401, the key's expiry has passed) and `PROJECT_OUT_OF_SCOPE` (403, the key is restricted to other projects than the one rendered). Neither is retried; `isAuthError()` is `true` for both.
+
+### Changed
+
+- CI pins the API contract `v0.17.0`.
+- Docs: `INVALID_API_KEY` also covers a revoked key, a deleted environment, and a disabled or deleted service account.
+
 ## [0.15.0] - 2026-11-17
 
 Conformance with the Poli Page API contract v0.15.0 ([poli-page/api-contract](https://github.com/poli-page/api-contract)). The SDK shares its major.minor with the Poli Page API, so it moves from 0.13 to 0.15; there is no 0.14 (see [RELEASING.md](https://github.com/poli-page/sdk-node/blob/main/RELEASING.md#versions)). No breaking change.

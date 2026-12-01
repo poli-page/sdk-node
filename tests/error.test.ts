@@ -9,6 +9,16 @@ describe('PoliPageError', () => {
 		expect(new PoliPageError('m', 'network_error').isAuthError()).toBe(false);
 	});
 
+	it.each([
+		['API_KEY_EXPIRED', 401],
+		['PROJECT_OUT_OF_SCOPE', 403],
+	] as const)('%s (%i) is an auth error and is not retryable', (code, status) => {
+		const err = new PoliPageError('m', code, status);
+		expect(err.code).toBe(code);
+		expect(err.isAuthError()).toBe(true);
+		expect(err.isRetryable()).toBe(false);
+	});
+
 	it('isRateLimitError() is true for status 429', () => {
 		expect(new PoliPageError('m', 'rate_limited', 429).isRateLimitError()).toBe(true);
 		expect(new PoliPageError('m', 'INTERNAL_ERROR', 500).isRateLimitError()).toBe(false);
