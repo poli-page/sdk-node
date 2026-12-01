@@ -9,15 +9,14 @@ describe('PoliPageError', () => {
 		expect(new PoliPageError('m', 'network_error').isAuthError()).toBe(false);
 	});
 
-	it('API_KEY_EXPIRED (401) and PROJECT_OUT_OF_SCOPE (403) are auth errors and are not retryable', () => {
-		const expired = new PoliPageError('m', 'API_KEY_EXPIRED', 401);
-		const outOfScope = new PoliPageError('m', 'PROJECT_OUT_OF_SCOPE', 403);
-		expect(expired.code).toBe('API_KEY_EXPIRED');
-		expect(expired.isAuthError()).toBe(true);
-		expect(expired.isRetryable()).toBe(false);
-		expect(outOfScope.code).toBe('PROJECT_OUT_OF_SCOPE');
-		expect(outOfScope.isAuthError()).toBe(true);
-		expect(outOfScope.isRetryable()).toBe(false);
+	it.each([
+		['API_KEY_EXPIRED', 401],
+		['PROJECT_OUT_OF_SCOPE', 403],
+	] as const)('%s (%i) is an auth error and is not retryable', (code, status) => {
+		const err = new PoliPageError('m', code, status);
+		expect(err.code).toBe(code);
+		expect(err.isAuthError()).toBe(true);
+		expect(err.isRetryable()).toBe(false);
 	});
 
 	it('isRateLimitError() is true for status 429', () => {
