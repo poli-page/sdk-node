@@ -8,6 +8,10 @@ Upgrade steps for breaking changes are on the docs site's [migration page](https
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-01
+
+Conformance with the Poli Page API contract v0.17.0 ([poli-page/api-contract](https://github.com/poli-page/api-contract)). No breaking change.
+
 ### Added
 
 - Known error codes `API_KEY_EXPIRED` (401, the key's expiry has passed) and `PROJECT_OUT_OF_SCOPE` (403, the key is restricted to other projects than the one rendered). Neither is retried; `isAuthError()` is `true` for both.
