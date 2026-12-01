@@ -13,7 +13,8 @@ const SDK_INTERNAL = [
 
 const API_AUTH = [
   { code: 'MISSING_API_KEY',  when: '401: no API key in the request. Not retryable.' },
-  { code: 'INVALID_API_KEY',  when: '401: the API key is malformed or revoked. Not retryable.' },
+  { code: 'INVALID_API_KEY',  when: '401: the API key is malformed, revoked, or of a deleted environment or a disabled or deleted service account. Not retryable.' },
+  { code: 'API_KEY_EXPIRED',  when: '401: the key\'s expiry has passed. Not retryable.' },
 ];
 
 const API_ORGANIZATION = [
@@ -22,6 +23,7 @@ const API_ORGANIZATION = [
   { code: 'ORGANIZATION_PURGED',        when: '410: the organization has been purged. Not retryable.' },
   { code: 'ORGANIZATION_MIGRATING',     when: '503: the organization`s storage is being migrated. Retryable.' },
   { code: 'FORBIDDEN',                  when: '403: a document of another organization, or of another environment than the key`s. Not retryable.' },
+  { code: 'PROJECT_OUT_OF_SCOPE',       when: '403: the key is restricted to other projects than the one rendered. Not retryable.' },
   { code: 'ENVIRONMENT_PROTECTED',      when: '403: `documents.delete` in a protected environment without the owner or admin role. Not retryable.' },
   { code: 'THUMBNAILS_NOT_AVAILABLE',   when: '403: `documents.thumbnails` on the Free tier. Not retryable.' },
 ];

@@ -44,7 +44,9 @@ These originate inside the SDK before any HTTP call (or in response to a network
 Returned by the Poli Page API. Uppercase, snake-case. The SDK forwards the code verbatim, including codes it does not know yet.
 
 <ErrorTable errors={[
-  { code: 'INVALID_API_KEY', when: '401: the API key is malformed or revoked.', recovery: 'Rotate the key in the dashboard.' },
+  { code: 'INVALID_API_KEY', when: '401: the API key is malformed or revoked, or its environment was deleted, or its service account was disabled or deleted.', recovery: 'Rotate the key in the dashboard.' },
+  { code: 'API_KEY_EXPIRED', when: '401: the key`s expiry has passed.', recovery: 'Not retried: create a new key in the dashboard and update `POLI_PAGE_API_KEY`.' },
+  { code: 'PROJECT_OUT_OF_SCOPE', when: '403: the key is restricted to other projects than the one rendered.', recovery: 'Not retried: use a key that includes the project. A document outside a restricted key`s projects answers `404 DOCUMENT_NOT_FOUND`.' },
   { code: 'MISSING_API_KEY', when: '401: no API key was provided in the request.', recovery: 'Check the constructor was called with `apiKey`.' },
   { code: 'ORGANIZATION_PAYMENT_GRACE', when: '403: the organization has unpaid invoices.', recovery: 'Update the payment method in the dashboard.' },
   { code: 'PROJECT_NOT_FOUND', when: '404: no project has this slug.', recovery: 'Check the `project` slug.' },
@@ -63,7 +65,7 @@ Returned by the Poli Page API. Uppercase, snake-case. The SDK forwards the code 
   { code: 'INTERNAL_ERROR', when: '500: the API failed. Also the code of a non-JSON error answer (a gateway page), with its real status and the message `HTTP <status>`.', recovery: 'Automatically retried; contact support with the `requestId` if it persists.' },
 ]} />
 
-The full list of the 32 API codes lives in [the reference](../../reference/errors/).
+The full list of the 34 API codes lives in [the reference](../../reference/errors/).
 
 ## Example
 

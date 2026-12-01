@@ -208,6 +208,8 @@ try {
 
 `TEMPLATE_UNSAFE` (400) means the template, a partial or an SVG asset holds script or another injection attempt: `err.message` (the API's `detail`) names the first construct found (a `<script>` element, an `onerror` attribute, a `javascript:` URL) and, for a project file, its path. The SDK does not retry it: fix the template, then call again.
 
+`API_KEY_EXPIRED` (401) means the key's expiry has passed: create a new key in the dashboard and update `POLI_PAGE_API_KEY`. `PROJECT_OUT_OF_SCOPE` (403) means the key is restricted to other projects than the one rendered: use a key that includes the project. Neither is retried. `INVALID_API_KEY` also covers a revoked key, a deleted environment, and a disabled or deleted service account, and a document outside a restricted key's projects answers `404 DOCUMENT_NOT_FOUND`.
+
 For lifecycle and billing failures, route the user to actionable messages rather than treating them as opaque errors:
 
 ```ts
