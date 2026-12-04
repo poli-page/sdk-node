@@ -8,6 +8,8 @@ Upgrade steps for breaking changes are on the docs site's [migration page](https
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-04
+
 ### Added
 
 - `PROJECT_ROLE_REQUIRED` and `PROJECT_ACCESS_REQUIRES_PRO` error codes (403, not retried), grouped with the other 403 permission errors.
