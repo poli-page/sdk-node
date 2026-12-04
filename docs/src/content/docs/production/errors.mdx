@@ -47,6 +47,8 @@ Returned by the Poli Page API. Uppercase, snake-case. The SDK forwards the code 
   { code: 'INVALID_API_KEY', when: '401: the API key is malformed or revoked, or its environment was deleted, or its service account was disabled or deleted.', recovery: 'Rotate the key in the dashboard.' },
   { code: 'API_KEY_EXPIRED', when: '401: the key`s expiry has passed.', recovery: 'Not retried: create a new key in the dashboard and update `POLI_PAGE_API_KEY`.' },
   { code: 'PROJECT_OUT_OF_SCOPE', when: '403: the key is restricted to other projects than the one rendered.', recovery: 'Not retried: use a key that includes the project. A document outside a restricted key`s projects answers `404 DOCUMENT_NOT_FOUND`.' },
+  { code: 'PROJECT_ROLE_REQUIRED', when: '403: your role on this restricted project is too low (the body names `requiredRole`).', recovery: 'Not retried: ask a maintainer of the project, or an owner or admin, for the role.' },
+  { code: 'PROJECT_ACCESS_REQUIRES_PRO', when: '403: project-level access needs the Pro plan or above.', recovery: 'Not retried: the organization needs the Pro plan or above.' },
   { code: 'MISSING_API_KEY', when: '401: no API key was provided in the request.', recovery: 'Check the constructor was called with `apiKey`.' },
   { code: 'ORGANIZATION_PAYMENT_GRACE', when: '403: the organization has unpaid invoices.', recovery: 'Update the payment method in the dashboard.' },
   { code: 'PROJECT_NOT_FOUND', when: '404: no project has this slug.', recovery: 'Check the `project` slug.' },

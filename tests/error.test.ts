@@ -12,6 +12,8 @@ describe('PoliPageError', () => {
 	it.each([
 		['API_KEY_EXPIRED', 401],
 		['PROJECT_OUT_OF_SCOPE', 403],
+		['PROJECT_ROLE_REQUIRED', 403],
+		['PROJECT_ACCESS_REQUIRES_PRO', 403],
 	] as const)('%s (%i) is an auth error and is not retryable', (code, status) => {
 		const err = new PoliPageError('m', code, status);
 		expect(err.code).toBe(code);

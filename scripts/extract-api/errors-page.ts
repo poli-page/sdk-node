@@ -24,6 +24,8 @@ const API_ORGANIZATION = [
   { code: 'ORGANIZATION_MIGRATING',     when: '503: the organization`s storage is being migrated. Retryable.' },
   { code: 'FORBIDDEN',                  when: '403: a document of another organization, or of another environment than the key`s. Not retryable.' },
   { code: 'PROJECT_OUT_OF_SCOPE',       when: '403: the key is restricted to other projects than the one rendered. Not retryable.' },
+  { code: 'PROJECT_ROLE_REQUIRED',      when: '403: the principal`s role on a restricted project is too low (the body names `requiredRole`). Not retryable.' },
+  { code: 'PROJECT_ACCESS_REQUIRES_PRO', when: '403: project-level access needs the Pro plan or above. Not retryable.' },
   { code: 'ENVIRONMENT_PROTECTED',      when: '403: `documents.delete` in a protected environment without the owner or admin role. Not retryable.' },
   { code: 'THUMBNAILS_NOT_AVAILABLE',   when: '403: `documents.thumbnails` on the Free tier. Not retryable.' },
 ];
