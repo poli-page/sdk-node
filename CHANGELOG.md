@@ -12,6 +12,10 @@ Upgrade steps for breaking changes are on the docs site's [migration page](https
 
 - `PROJECT_ROLE_REQUIRED` and `PROJECT_ACCESS_REQUIRES_PRO` error codes (403, not retried), grouped with the other 403 permission errors.
 
+### Changed
+
+- CI and release workflows pin the API contract v0.18.0.
+
 ## [0.17.0] - 2026-12-01
 
 Conformance with the Poli Page API contract v0.17.0 ([poli-page/api-contract](https://github.com/poli-page/api-contract)). No breaking change.
