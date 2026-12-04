@@ -178,7 +178,7 @@ test('Thumbnail and ThumbnailOptions are re-exported', () => {
 /** The literal members of a `'A' | 'B' | (string & {})` union. */
 type KnownCodes<T> = T extends string ? (string extends T ? never : T) : never;
 
-test('PoliPageErrorCode knows exactly the SDK codes and the 34 API codes', () => {
+test('PoliPageErrorCode knows exactly the SDK codes and the 36 API codes', () => {
 	expectTypeOf<KnownCodes<PoliPageErrorCode>>().toEqualTypeOf<
 		// SDK
 		| 'invalid_options'
@@ -193,6 +193,8 @@ test('PoliPageErrorCode knows exactly the SDK codes and the 34 API codes', () =>
 		| 'INVALID_API_KEY'
 		| 'API_KEY_EXPIRED'
 		| 'PROJECT_OUT_OF_SCOPE'
+		| 'PROJECT_ROLE_REQUIRED'
+		| 'PROJECT_ACCESS_REQUIRES_PRO'
 		| 'ORGANIZATION_CANCELLED'
 		| 'ORGANIZATION_PURGED'
 		| 'ORGANIZATION_PAYMENT_GRACE'
