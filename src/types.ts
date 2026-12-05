@@ -93,6 +93,12 @@ export interface RawDocumentDescriptor {
 	locale: string | null;
 	pageCount: number;
 	sizeBytes: number;
+	/**
+	 * SHA-256 of the PDF, 64 lowercase hex characters, recorded at render
+	 * time. `null` when no hash was recorded, or when the API is older than
+	 * 0.19 and does not send it.
+	 */
+	sha256: string | null;
 	createdAt: string;
 	metadata: RenderMetadata;
 	presignedPdfUrl: string;
@@ -161,6 +167,105 @@ export interface Thumbnail {
 	contentType: string;
 	/** Base64-encoded image bytes. */
 	data: string;
+}
+
+/**
+ * The document a proof is about, as recorded at render time. Part of
+ * `DocumentProof`.
+ */
+export interface DocumentProofDocument {
+	id: string;
+	organizationId: string;
+	/** `null` once the project is deleted or moved. */
+	projectId: string | null;
+	projectSlug: string | null;
+	templateSlug: string | null;
+	/** Name of the environment the document was rendered in. */
+	environment: string;
+	/** Render time, ISO 8601. */
+	createdAt: string;
+	pageCount: number;
+	sizeBytes: number;
+	/** Page format used. */
+	format: string;
+	/**
+	 * `available`, `deleted` or `expired` today. An open set: a value the SDK
+	 * does not know is returned unchanged.
+	 */
+	state: string;
+}
+
+/**
+ * The hashes a proof records. Part of `DocumentProof`.
+ */
+export interface DocumentProofHashes {
+	/** SHA-256 of the PDF, 64 lowercase hex characters. */
+	pdfSha256: string;
+	/** Hash of the render's `data` in canonical form, when recorded. */
+	dataSha256: string | null;
+	/** Hash of the template bundle, when recorded. */
+	bundleHash: string | null;
+}
+
+/**
+ * The proof of a document's generation, as signed by Poli Page. The SDK
+ * validates none of these values: a `type`, `version` or `document.state`
+ * it does not know comes back as the API sent it.
+ */
+export interface DocumentProof {
+	/** Issuer of the proof. */
+	iss: string;
+	/** Issue time, seconds since the epoch. */
+	iat: number;
+	/** Kind of proof, `poli-page.document-proof` today. */
+	type: string;
+	/** Version of the payload layout, `1` today. */
+	version: number;
+	document: DocumentProofDocument;
+	hashes: DocumentProofHashes;
+	/** Version of the rendering engine; `null` when it was not recorded. */
+	engineVersion: string | null;
+}
+
+/**
+ * Result of `client.documents.proof(id)`: the proof and the same payload
+ * signed by Poli Page as a compact JWS (ES256). The SDK does not verify the
+ * signature: verify `jws` with a JOSE library against the keys published at
+ * `GET /.well-known/jwks.json`.
+ */
+export interface DocumentProofResult {
+	proof: DocumentProof;
+	/** The proof signed by Poli Page, as a compact JWS (ES256). */
+	jws: string;
+}
+
+/**
+ * A document whose PDF has the hash given to `documents.verify`.
+ */
+export interface IntegrityMatch {
+	documentId: string;
+	/** `null` once unknown. */
+	projectSlug: string | null;
+	/** `null` once unknown. */
+	templateSlug: string | null;
+	/** Name of the environment the document was rendered in. */
+	environment: string;
+	/** Render time, ISO 8601. */
+	createdAt: string;
+	/**
+	 * `available`, `deleted` or `expired` today. An open set: a value the SDK
+	 * does not know is returned unchanged.
+	 */
+	state: string;
+}
+
+/**
+ * Result of `client.documents.verify(sha256)` and of the helpers that hash
+ * locally and call it. No match is an empty list, never an error.
+ */
+export interface VerifyResult {
+	/** The matching documents, newest first. */
+	matches: IntegrityMatch[];
 }
 
 export interface RequestEvent {
@@ -261,8 +366,8 @@ export interface RenderNamespace {
 }
 
 /**
- * The documents namespace exposed as `client.documents`. Hosts the four
- * stored-document operations defined by spec v1.3 §6.
+ * The documents namespace exposed as `client.documents`. Hosts the
+ * stored-document operations and the document integrity checks.
  */
 export interface DocumentsNamespace {
 	/**
@@ -320,4 +425,53 @@ export interface DocumentsNamespace {
 	 * ```
 	 */
 	delete(id: string, options?: DocumentsRequestOptions): Promise<void>;
+
+	/**
+	 * Retrieve the proof of a document's generation and the same payload
+	 * signed by Poli Page as a compact JWS. GET `/v1/documents/:id/proof`.
+	 * Unlike the other documents methods it also answers for a deleted or
+	 * expired document (`proof.document.state`). A document with no recorded
+	 * hash raises `PROOF_NOT_AVAILABLE` (404).
+	 *
+	 * The SDK does not verify the signature: verify `jws` with a JOSE library
+	 * against the keys published at `GET /.well-known/jwks.json`.
+	 *
+	 * @example
+	 * ```ts
+	 * const { proof, jws } = await client.documents.proof('doc_abc123');
+	 * console.log(proof.hashes.pdfSha256, proof.document.state);
+	 * ```
+	 */
+	proof(id: string, options?: DocumentsRequestOptions): Promise<DocumentProofResult>;
+
+	/**
+	 * Find the documents whose PDF has this SHA-256. POST
+	 * `/v1/integrity/verify`. Searches the key's organization, environment
+	 * and project scope; no match is an empty `matches` list. The hash is
+	 * sent as given: a value that is not 64 lowercase hex characters gets the
+	 * API's `400 VALIDATION_ERROR`.
+	 *
+	 * @example
+	 * ```ts
+	 * const { matches } = await client.documents.verify(sha256);
+	 * if (matches.length === 0) console.log('Not a Poli Page document');
+	 * ```
+	 */
+	verify(sha256: string, options?: DocumentsRequestOptions): Promise<VerifyResult>;
+
+	/**
+	 * Hash the bytes locally with SHA-256 (WebCrypto, so it runs on edge
+	 * runtimes too) and call `verify`. The bytes are never uploaded. To
+	 * verify a file on disk without loading it in memory, use `verifyFile`
+	 * from `@poli-page/sdk/node`.
+	 *
+	 * @example
+	 * ```ts
+	 * const { matches } = await client.documents.verifyBytes(pdfBytes);
+	 * ```
+	 */
+	verifyBytes(
+		bytes: Uint8Array | ArrayBuffer,
+		options?: DocumentsRequestOptions,
+	): Promise<VerifyResult>;
 }

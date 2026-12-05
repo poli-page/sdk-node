@@ -31,6 +31,7 @@ type ApiCode =
 	| 'TEMPLATE_NOT_FOUND'
 	| 'DOCUMENT_NOT_FOUND'
 	| 'DOCUMENT_GONE'
+	| 'PROOF_NOT_AVAILABLE'
 	// validation
 	| 'VALIDATION_ERROR'
 	| 'MISSING_DATA'
@@ -50,7 +51,8 @@ type ApiCode =
 	| 'INTERNAL_ERROR'
 	| 'STORAGE_ACCESS_DENIED'
 	| 'PUBLISH_IN_PROGRESS'
-	| 'RENDER_TIMEOUT';
+	| 'RENDER_TIMEOUT'
+	| 'PROOF_SIGNING_UNAVAILABLE';
 
 /**
  * Known error codes raised by the SDK or returned by the API.
@@ -75,7 +77,7 @@ const NON_RETRYABLE_CODES: readonly string[] = [
 /**
  * SDK codes that are never retried: a 2xx answer whose body is not JSON comes from something
  * between the SDK and the API (a proxy, a captive portal) and answers the same way again, and
- * a file that cannot be written stays so.
+ * a file that cannot be written or read stays so.
  *
  * @internal
  */
@@ -84,7 +86,7 @@ const NON_RETRYABLE_SDK_CODES: readonly string[] = ['aborted', 'invalid_response
 /**
  * Single error type for everything raised by the SDK: API errors,
  * network failures, timeouts, caller cancellation, download failures,
- * invalid responses (`invalid_response`), file write failures
+ * invalid responses (`invalid_response`), file write and read failures
  * (`io_error`) and constructor validation failures.
  *
  * @example

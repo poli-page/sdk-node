@@ -19,7 +19,7 @@ import { createServer as createNetServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PoliPage, PoliPageError } from '../src/index.js';
-import { renderToFile } from '../src/node.js';
+import { renderToFile, verifyFile } from '../src/node.js';
 
 /** A Node system error, with the message format Node gives one. */
 function systemError(code: string, description: string, syscall: string, paths = ''): Error {
@@ -68,6 +68,8 @@ let baseUrl: string;
 let tempDir: string;
 let handler: (req: IncomingMessage, res: ServerResponse) => void;
 let requests: string[] = [];
+/** The body of each request, in the order of `requests`. */
+let bodies: string[] = [];
 
 /**
  * Stub descriptor returned by the mock /v1/render endpoint, matching the
@@ -119,9 +121,11 @@ function defaultHandler(req: IncomingMessage, res: ServerResponse) {
 beforeAll(async () => {
 	handler = defaultHandler;
 	server = createServer((req, res) => {
-		req.resume();
+		let body = '';
+		req.on('data', (chunk) => (body += chunk));
 		req.on('end', () => {
 			requests.push(`${req.method} ${req.url}`);
+			bodies.push(body);
 			handler(req, res);
 		});
 	});
@@ -134,6 +138,7 @@ beforeAll(async () => {
 afterEach(() => {
 	handler = defaultHandler;
 	requests = [];
+	bodies = [];
 	writeFault.failWrites = false;
 	writeFault.failRename = false;
 });
@@ -537,5 +542,91 @@ describe('renderToFile io_error', () => {
 		expect(error.message).toBe(`Failed to write PDF: ${out}: ENOSPC: no space left on device`);
 		expect(await readFile(join(dir, 'existing.pdf'), 'utf8')).toBe('old content');
 		expect(await readdir(dir)).toEqual(['existing.pdf']);
+	});
+});
+
+describe('verifyFile (sub-export)', () => {
+	/** SHA-256 of the three ASCII bytes `abc`. */
+	const abcSha256 = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+	const match = {
+		documentId: 'doc_node_x',
+		projectSlug: 'p',
+		templateSlug: 't',
+		environment: 'sandbox',
+		createdAt: '2026-01-01T00:00:00Z',
+		state: 'available',
+	};
+
+	function answerMatches() {
+		handler = (req, res) => {
+			if (req.url === '/v1/integrity/verify') {
+				res.writeHead(200, { 'Content-Type': 'application/json' });
+				res.end(JSON.stringify({ matches: [match] }));
+				return;
+			}
+			res.writeHead(404);
+			res.end();
+		};
+	}
+
+	function client(): PoliPage {
+		return new PoliPage({ apiKey: 'pp_sandbox_x', baseUrl, maxRetries: 0 });
+	}
+
+	/** Checks the `io_error` of a file that cannot be read, and that no request was sent. */
+	function expectReadError(err: unknown, path: string): PoliPageError {
+		expect(err).toBeInstanceOf(PoliPageError);
+		const error = err as PoliPageError;
+		expect(error.code).toBe('io_error');
+		expect(error.status).toBeUndefined();
+		expect(error.requestId).toBeUndefined();
+		expect(error.isRetryable()).toBe(false);
+		expect(error.cause).toBeInstanceOf(Error);
+		expect(error.message.startsWith('Failed to read file: ')).toBe(true);
+		expect(error.message.startsWith(`Failed to read file: ${path}: `)).toBe(true);
+		expect(requests).toEqual([]);
+		return error;
+	}
+
+	it('sends the SHA-256 of the file and returns the matches', async () => {
+		answerMatches();
+		const path = join(tempDir, 'abc.txt');
+		await writeFile(path, 'abc');
+		const result = await verifyFile(client(), path);
+		expect(requests).toEqual(['POST /v1/integrity/verify']);
+		expect(bodies).toEqual([`{"sha256":"${abcSha256}"}`]);
+		expect(result).toEqual({ matches: [match] });
+	});
+
+	it('a path that does not exist is io_error, and no request is sent', async () => {
+		answerMatches();
+		const path = join(tempDir, 'missing.pdf');
+		const err: unknown = await verifyFile(client(), path).catch((e: unknown) => e);
+		const error = expectReadError(err, path);
+		expect(error.message).toBe(`Failed to read file: ${path}: ENOENT: no such file or directory`);
+		expect((error.cause as NodeJS.ErrnoException).code).toBe('ENOENT');
+	});
+
+	it('a directory is io_error, and no request is sent', async () => {
+		answerMatches();
+		const path = join(tempDir, 'a-directory');
+		await mkdir(path, { recursive: true });
+		const err: unknown = await verifyFile(client(), path).catch((e: unknown) => e);
+		expectReadError(err, path);
+	});
+
+	it('an aborted signal is aborted, and no request is sent', async () => {
+		answerMatches();
+		const path = join(tempDir, 'abc-aborted.txt');
+		await writeFile(path, 'abc');
+		const controller = new AbortController();
+		controller.abort();
+		const err: unknown = await verifyFile(client(), path, { signal: controller.signal }).catch(
+			(e: unknown) => e,
+		);
+		expect(err).toBeInstanceOf(PoliPageError);
+		expect((err as PoliPageError).code).toBe('aborted');
+		expect((err as PoliPageError).message).toBe('Request was aborted');
+		expect(requests).toEqual([]);
 	});
 });

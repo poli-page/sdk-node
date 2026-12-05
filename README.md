@@ -137,6 +137,26 @@ await client.documents.delete(doc.documentId);
 
 The presigned URL has a 15-minute TTL. If `downloadPdf()` fails with `code: 'DOWNLOAD_FAILED'` (HTTP 403 from S3), call `documents.get(id)` to refresh and retry. `DOWNLOAD_FAILED` is never retryable, whatever the storage status: the SDK does not retry it and `isRetryable()` is `false`.
 
+### Document integrity
+
+Poli Page records the SHA-256 of every PDF it renders (`doc.sha256`, `null` for a document rendered before hashes were recorded). Two questions can be answered from it: what did Poli Page generate, and is this file one of those documents.
+
+```ts
+import { verifyFile } from '@poli-page/sdk/node';
+
+// The proof of a document's generation, also for a deleted or expired one
+const { proof, jws } = await client.documents.proof(doc.documentId);
+// proof.hashes.pdfSha256, proof.document.state ('available', 'deleted', 'expired'), ...
+
+// Which documents have this PDF? Hashed locally, never uploaded
+const { matches } = await client.documents.verifyBytes(pdfBytes); // edge runtimes too
+const fromDisk = await verifyFile(client, './invoices/INV-001.pdf'); // read as a stream
+const byHash = await client.documents.verify(sha256);
+// matches: [] when no document has this hash
+```
+
+`proof` is returned as the API sends it, and `jws` is the same payload signed by Poli Page as a compact JWS (ES256). The SDK does not check the signature: to verify it offline, use a JOSE library with the public keys at `https://api.poli.page/.well-known/jwks.json`. A document with no recorded hash raises `PROOF_NOT_AVAILABLE`. `verifyFile` and `verifyBytes` hash on your side and send only the hash: the file never leaves your machine. A file `verifyFile` cannot read throws `PoliPageError` with code `io_error` and the message `Failed to read file: <path>: <reason>`, before any request.
+
 ## Authentication & environments
 
 An API key belongs to exactly one environment of your organization, and its text names that environment: a key is `pp_{env}_{32 lowercase hex}`, matching
@@ -168,7 +188,11 @@ Standard and service keys share this one format. Every key hits the same endpoin
 | `client.documents.preview(id, { signal }?)` | `Promise<DocumentPreviewResult>` | Stored document's paginated HTML |
 | `client.documents.thumbnails(id, options?, { signal }?)` | `Promise<Thumbnail[]>` | Page thumbnails (JPEG/WebP/PNG, base64) |
 | `client.documents.delete(id, { signal }?)` | `Promise<void>` | Soft-delete a stored document |
+| `client.documents.proof(id, { signal }?)` | `Promise<DocumentProofResult>` | Proof of a document's generation and its signed JWS |
+| `client.documents.verify(sha256, { signal }?)` | `Promise<VerifyResult>` | Documents whose PDF has this SHA-256 |
+| `client.documents.verifyBytes(bytes, { signal }?)` | `Promise<VerifyResult>` | Hash bytes locally, then `verify` |
 | `renderToFile(client, input, path)` *(from `@poli-page/sdk/node`)* | `Promise<void>` | Render and stream to disk (Node only) |
+| `verifyFile(client, path, { signal }?)` *(from `@poli-page/sdk/node`)* | `Promise<VerifyResult>` | Hash a file locally as a stream, then `verify` (Node only) |
 
 ## Configuration
 
@@ -186,7 +210,7 @@ Standard and service keys share this one format. Every key hits the same endpoin
 
 ## Error handling
 
-The SDK throws a single error type, `PoliPageError`, for every failure (API errors, network failures, timeouts, caller cancellation, download failures, a 2xx answer that is not JSON (`invalid_response`), a file `renderToFile` cannot write (`io_error`)):
+The SDK throws a single error type, `PoliPageError`, for every failure (API errors, network failures, timeouts, caller cancellation, download failures, a 2xx answer that is not JSON (`invalid_response`), a file `renderToFile` cannot write or `verifyFile` cannot read (`io_error`)):
 
 ```ts
 import { PoliPage, PoliPageError } from '@poli-page/sdk';
@@ -293,8 +317,8 @@ secrets and must never be shipped to a browser. Call the SDK from your
 backend and proxy the result to the client.
 
 The main entry is fully isomorphic (no `node:*` imports). The Node-only
-filesystem helper `renderToFile` lives at `@poli-page/sdk/node` and is
-imported separately when needed.
+filesystem helpers `renderToFile` and `verifyFile` live at `@poli-page/sdk/node`
+and are imported separately when needed.
 
 ## Requirements
 

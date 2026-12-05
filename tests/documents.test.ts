@@ -5,8 +5,12 @@ import {
 	documentsPreview,
 	documentsThumbnails,
 	documentsDelete,
+	documentsProof,
+	documentsVerify,
+	documentsVerifyBytes,
 	createDocumentsNamespace,
 } from '../src/documents.js';
+import { PoliPageError } from '../src/error.js';
 import type { SdkContext } from '../src/render.js';
 import { parseJsonAnswer } from '../src/internal/http.js';
 
@@ -151,6 +155,34 @@ describe('documentsGet', () => {
 		});
 		const doc = await documentsGet(buildCtx(), 'doc_abc123');
 		expect(typeof doc.downloadPdf).toBe('function');
+	});
+
+	it('reads a null sha256', async () => {
+		setMockHandler((_req, res) => {
+			res.writeHead(200, { 'Content-Type': 'application/json' });
+			res.end(JSON.stringify({ ...sampleDescriptor, sha256: null, presignedPdfUrl: 'http://x' }));
+		});
+		const doc = await documentsGet(buildCtx(), 'doc_abc123');
+		expect(doc.sha256).toBeNull();
+	});
+
+	it('reads a descriptor with no sha256 key (an API older than 0.19) with a null sha256', async () => {
+		setMockHandler((_req, res) => {
+			res.writeHead(200, { 'Content-Type': 'application/json' });
+			res.end(JSON.stringify({ ...sampleDescriptor, presignedPdfUrl: 'http://x' }));
+		});
+		const doc = await documentsGet(buildCtx(), 'doc_abc123');
+		expect(doc).toHaveProperty('sha256', null);
+	});
+
+	it('returns the sha256 the API sends', async () => {
+		const sha256 = '93e31154c364805a3ef8c904bc257f5ef77600c31b67d392704cd6e1e9cd0657';
+		setMockHandler((_req, res) => {
+			res.writeHead(200, { 'Content-Type': 'application/json' });
+			res.end(JSON.stringify({ ...sampleDescriptor, sha256, presignedPdfUrl: 'http://x' }));
+		});
+		const doc = await documentsGet(buildCtx(), 'doc_abc123');
+		expect(doc.sha256).toBe(sha256);
 	});
 
 	it('downloadPdf fetches the fresh presignedPdfUrl', async () => {
@@ -371,13 +403,136 @@ describe('documentsDelete', () => {
 	});
 });
 
+/** SHA-256 of the three ASCII bytes `abc`. */
+const ABC_SHA256 = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+/** SHA-256 of zero bytes. */
+const EMPTY_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+
+const sampleMatch = {
+	documentId: 'doc_abc123',
+	projectSlug: 'billing',
+	templateSlug: 'invoice',
+	environment: 'sandbox',
+	createdAt: '2026-04-30T19:45:22Z',
+	state: 'available',
+};
+
+describe('documentsProof', () => {
+	it('GETs /v1/documents/:id/proof and returns { proof, jws } as sent', async () => {
+		const answer = {
+			proof: { iss: 'https://api.poli.page', iat: 1796380000, type: 'poli-page.document-proof', version: 1 },
+			jws: 'eyJhbGciOiJFUzI1NiJ9.e30.c2ln',
+		};
+		setMockHandler((_req, res) => {
+			res.writeHead(200, { 'Content-Type': 'application/json' });
+			res.end(JSON.stringify(answer));
+		});
+		const result = await documentsProof(buildCtx(), 'doc/with/slashes');
+		expect(lastRequest.method).toBe('GET');
+		expect(lastRequest.path).toBe('/v1/documents/doc%2Fwith%2Fslashes/proof');
+		expect(lastRequest.body).toBe('');
+		expect(result).toEqual(answer);
+	});
+
+	it('raises invalid_response on a 200 whose body is not JSON', async () => {
+		setMockHandler((_req, res) => {
+			res.writeHead(200, { 'Content-Type': 'application/json' });
+			res.end('not json');
+		});
+		const err: unknown = await documentsProof(buildCtx(), 'doc_abc123').catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(PoliPageError);
+		expect((err as PoliPageError).code).toBe('invalid_response');
+		expect((err as PoliPageError).status).toBe(200);
+		expect((err as PoliPageError).message).toBe('Invalid response: HTTP 200 body is not JSON');
+	});
+});
+
+describe('documentsVerify', () => {
+	it('POSTs { sha256 } to /v1/integrity/verify and returns { matches }', async () => {
+		setMockHandler((_req, res) => {
+			res.writeHead(200, { 'Content-Type': 'application/json' });
+			res.end(JSON.stringify({ matches: [sampleMatch] }));
+		});
+		const result = await documentsVerify(buildCtx(), ABC_SHA256);
+		expect(lastRequest.method).toBe('POST');
+		expect(lastRequest.path).toBe('/v1/integrity/verify');
+		expect(lastRequest.body).toBe(`{"sha256":"${ABC_SHA256}"}`);
+		expect(result).toEqual({ matches: [sampleMatch] });
+	});
+
+	it('sends the hash as given, without validating it', async () => {
+		setMockHandler((_req, res) => {
+			res.writeHead(200, { 'Content-Type': 'application/json' });
+			res.end(JSON.stringify({ matches: [] }));
+		});
+		await documentsVerify(buildCtx(), 'ABC');
+		expect(lastRequest.body).toBe('{"sha256":"ABC"}');
+	});
+});
+
+describe('documentsVerifyBytes', () => {
+	function answerNoMatch() {
+		setMockHandler((_req, res) => {
+			res.writeHead(200, { 'Content-Type': 'application/json' });
+			res.end(JSON.stringify({ matches: [] }));
+		});
+	}
+
+	it('sends the SHA-256 of the bytes `abc`', async () => {
+		answerNoMatch();
+		await documentsVerifyBytes(buildCtx(), new TextEncoder().encode('abc'));
+		expect(lastRequest.method).toBe('POST');
+		expect(lastRequest.path).toBe('/v1/integrity/verify');
+		expect(lastRequest.body).toBe(`{"sha256":"${ABC_SHA256}"}`);
+	});
+
+	it('sends the SHA-256 of zero bytes', async () => {
+		answerNoMatch();
+		await documentsVerifyBytes(buildCtx(), new Uint8Array(0));
+		expect(lastRequest.body).toBe(`{"sha256":"${EMPTY_SHA256}"}`);
+	});
+
+	it('accepts an ArrayBuffer', async () => {
+		answerNoMatch();
+		await documentsVerifyBytes(buildCtx(), new TextEncoder().encode('abc').buffer);
+		expect(lastRequest.body).toBe(`{"sha256":"${ABC_SHA256}"}`);
+	});
+
+	it('hashes only the view of a Uint8Array, not its whole buffer', async () => {
+		answerNoMatch();
+		const view = new TextEncoder().encode('xabcx').subarray(1, 4);
+		await documentsVerifyBytes(buildCtx(), view);
+		expect(lastRequest.body).toBe(`{"sha256":"${ABC_SHA256}"}`);
+	});
+
+	it('hashes a Uint8Array over a SharedArrayBuffer, which WebCrypto refuses as is', async () => {
+		answerNoMatch();
+		const view = new Uint8Array(new SharedArrayBuffer(3));
+		view.set(new TextEncoder().encode('abc'));
+		await documentsVerifyBytes(buildCtx(), view);
+		expect(lastRequest.body).toBe(`{"sha256":"${ABC_SHA256}"}`);
+	});
+
+	it('returns the matches of verify', async () => {
+		setMockHandler((_req, res) => {
+			res.writeHead(200, { 'Content-Type': 'application/json' });
+			res.end(JSON.stringify({ matches: [sampleMatch] }));
+		});
+		const result = await documentsVerifyBytes(buildCtx(), new TextEncoder().encode('abc'));
+		expect(result).toEqual({ matches: [sampleMatch] });
+	});
+});
+
 describe('createDocumentsNamespace', () => {
-	it('returns an object with get, preview, thumbnails, delete methods', () => {
+	it('returns an object with every documents method', () => {
 		const ns = createDocumentsNamespace(buildCtx());
 		expect(typeof ns.get).toBe('function');
 		expect(typeof ns.preview).toBe('function');
 		expect(typeof ns.thumbnails).toBe('function');
 		expect(typeof ns.delete).toBe('function');
+		expect(typeof ns.proof).toBe('function');
+		expect(typeof ns.verify).toBe('function');
+		expect(typeof ns.verifyBytes).toBe('function');
 	});
 
 	it('routes get through ctx.get to the right path', async () => {

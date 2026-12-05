@@ -8,7 +8,7 @@ const SDK_INTERNAL = [
   { code: 'aborted',         when: 'Caller-supplied `signal` aborted the request. Not retryable.' },
   { code: 'DOWNLOAD_FAILED', when: 'Fetching the PDF bytes from the presigned URL failed (`downloadPdf()`, `render.pdf`, `render.pdfStream`), or outlasted `timeout` (`Failed to download PDF: timeout`). Never retryable, whatever the storage status; refresh with `documents.get(id)`.' },
   { code: 'invalid_response', when: 'A 2xx answer whose body is not JSON, from a method that expects JSON (`Invalid response: HTTP <status> body is not JSON`, with the real status). Not retryable.' },
-  { code: 'io_error',         when: '`renderToFile` could not write the file (`Failed to write PDF: <reason>`; the runtime error is the `cause`). The target is left untouched. Not retryable.' },
+  { code: 'io_error',         when: '`renderToFile` could not write the file (`Failed to write PDF: <reason>`; the target is left untouched), or `verifyFile` could not read it (`Failed to read file: <reason>`; no request is sent). The runtime error is the `cause`. Not retryable.' },
 ];
 
 const API_AUTH = [
@@ -37,6 +37,7 @@ const API_NOT_FOUND = [
   { code: 'TEMPLATE_NOT_FOUND',         when: '404: the template is absent from the environment`s published copy of the project. Not retryable.' },
   { code: 'DOCUMENT_NOT_FOUND',         when: '404: no stored document matches the supplied id. Not retryable.' },
   { code: 'DOCUMENT_GONE',              when: '410: the document was deleted, or is a sandbox document older than 30 days. Not retryable.' },
+  { code: 'PROOF_NOT_AVAILABLE',        when: '404: `documents.proof` on a document with no recorded hash. Not retryable.' },
 ];
 
 const API_VALIDATION = [
@@ -63,6 +64,7 @@ const API_SERVER = [
   { code: 'STORAGE_ACCESS_DENIED', when: '502: the organization`s own storage bucket refuses access. Not retryable: restore the bucket role, then call again.' },
   { code: 'PUBLISH_IN_PROGRESS',   when: '503: the project is being published into this environment; honours `Retry-After`. Retryable.' },
   { code: 'RENDER_TIMEOUT',        when: '504: the engine`s time budget expired. Retryable.' },
+  { code: 'PROOF_SIGNING_UNAVAILABLE', when: '503: `documents.proof` could not sign the proof for now. Retryable.' },
 ];
 
 export function buildErrorsPage(): string {

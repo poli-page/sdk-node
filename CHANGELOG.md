@@ -8,6 +8,17 @@ Upgrade steps for breaking changes are on the docs site's [migration page](https
 
 ## [Unreleased]
 
+### Added
+
+- `sha256` on `DocumentDescriptor`: the SHA-256 of the PDF, recorded at render time; `null` when no hash was recorded or when the API does not send it yet.
+- `client.documents.proof(id)` returns `{ proof, jws }`: the proof of a document's generation and the same payload signed by Poli Page as a compact JWS. Also answers for a deleted or expired document. The SDK does not verify the signature. New types `DocumentProofResult`, `DocumentProof`, `DocumentProofDocument` and `DocumentProofHashes`.
+- `client.documents.verify(sha256)`, `client.documents.verifyBytes(bytes)` and `verifyFile(client, path)` (from `@poli-page/sdk/node`) return `{ matches }`, the documents whose PDF has this hash. `verifyBytes` and `verifyFile` hash locally and never upload the file; `verifyFile` reads it as a stream and raises `io_error` (`Failed to read file: <path>: <reason>`) when it cannot. New types `VerifyResult` and `IntegrityMatch`.
+- Error codes `PROOF_NOT_AVAILABLE` (404, not retried) and `PROOF_SIGNING_UNAVAILABLE` (503, retried).
+
+### Changed
+
+- CI and release workflows pin the API contract v0.19.0-dev.2.
+
 ## [0.18.0] - 2026-12-04
 
 ### Added

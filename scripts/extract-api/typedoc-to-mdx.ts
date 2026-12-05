@@ -23,10 +23,10 @@ The constructor takes a single options object. The only required field is \`apiK
 
 The client exposes two namespaces:
 
-- [\`render\`](./methods/render-pdf/) — render PDFs (in memory, streaming, or to a stored document).
-- [\`documents\`](./methods/documents-get/) — fetch, preview, thumbnail, or delete stored documents.
+- [\`render\`](./methods/render-pdf/): render PDFs (in memory, streaming, or to a stored document).
+- [\`documents\`](./methods/documents-get/): fetch, preview, thumbnail, or delete stored documents, and check their integrity ([\`proof\`](./methods/documents-proof/), [\`verify\`](./methods/documents-verify/)).
 
-The standalone helper [\`renderToFile\`](./methods/render-to-file/) ships from the \`@poli-page/sdk/node\` subexport.
+The standalone helpers [\`renderToFile\`](./methods/render-to-file/) and [\`verifyFile\`](./methods/verify-file/) ship from the \`@poli-page/sdk/node\` subexport.
 
 ## See also
 - [Types](../types/)

@@ -19,7 +19,13 @@ import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { performance } from 'node:perf_hooks';
-import { PoliPage, PoliPageError, type RenderInput } from '../src/index.js';
+import {
+	PoliPage,
+	PoliPageError,
+	type DocumentProofResult,
+	type RenderInput,
+	type VerifyResult,
+} from '../src/index.js';
 
 // ---------------------------------------------------------------------------
 // Contract format 2 (README of poli-page/api-contract)
@@ -171,6 +177,8 @@ const NORMALIZATIONS_USED = [
 	'N-THUMBS-ARRAY',
 	'N-PREVIEW',
 	'N-DESCRIPTOR',
+	'N-PROOF',
+	'N-VERIFY',
 	'N-DURATION-MS',
 ] as const;
 
@@ -189,20 +197,63 @@ const DESCRIPTOR_FIELDS = [
 	'locale',
 	'pageCount',
 	'sizeBytes',
+	'sha256',
 	'createdAt',
 	'metadata',
 	'presignedPdfUrl',
 	'expiresAt',
 ] as const;
 
-/** N-DESCRIPTOR. */
-function descriptor(value: object): Record<string, unknown> {
-	const source = value as Record<string, unknown>;
+/** The fields of `source` listed in `fields`, in that order; other fields are dropped. */
+function pick(source: object, fields: readonly string[]): Record<string, unknown> {
+	const record = source as Record<string, unknown>;
 	const out: Record<string, unknown> = {};
-	for (const field of DESCRIPTOR_FIELDS) {
-		if (field in source) out[field] = source[field];
+	for (const field of fields) {
+		if (field in record) out[field] = record[field];
 	}
 	return out;
+}
+
+/** N-DESCRIPTOR. */
+function descriptor(value: object): Record<string, unknown> {
+	return pick(value, DESCRIPTOR_FIELDS);
+}
+
+/** sdk-specification.md §7.7: the fields of a proof and of its two nested objects (N-PROOF). */
+const PROOF_FIELDS = ['iss', 'iat', 'type', 'version', 'document', 'hashes', 'engineVersion'];
+const PROOF_DOCUMENT_FIELDS = [
+	'id',
+	'organizationId',
+	'projectId',
+	'projectSlug',
+	'templateSlug',
+	'environment',
+	'createdAt',
+	'pageCount',
+	'sizeBytes',
+	'format',
+	'state',
+];
+const PROOF_HASHES_FIELDS = ['pdfSha256', 'dataSha256', 'bundleHash'];
+
+/** N-PROOF. */
+function proofResult({ proof, jws }: DocumentProofResult): unknown {
+	return {
+		proof: {
+			...pick(proof, PROOF_FIELDS),
+			document: pick(proof.document, PROOF_DOCUMENT_FIELDS),
+			hashes: pick(proof.hashes, PROOF_HASHES_FIELDS),
+		},
+		jws,
+	};
+}
+
+/** sdk-specification.md §7.8: the fields of a match (N-VERIFY). */
+const MATCH_FIELDS = ['documentId', 'projectSlug', 'templateSlug', 'environment', 'createdAt', 'state'];
+
+/** N-VERIFY. */
+function verifyResult({ matches }: VerifyResult): unknown {
+	return { matches: matches.map((match) => pick(match, MATCH_FIELDS)) };
 }
 
 /** N-BYTES. */
@@ -402,6 +453,10 @@ async function invoke(
 			// N-DELETE-NULL
 			await client.documents.delete(stringArg(args, 0), { signal });
 			return null;
+		case 'documents.proof':
+			return proofResult(await client.documents.proof(stringArg(args, 0), { signal }));
+		case 'documents.verify':
+			return verifyResult(await client.documents.verify(stringArg(args, 0), { signal }));
 		default:
 			throw new Error(`Unknown SDK method in the contract: ${call.method}`);
 	}

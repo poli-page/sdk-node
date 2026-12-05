@@ -80,11 +80,39 @@ const METHODS: readonly MethodTarget[] = [
     locate: (td) => findMethod(td, 'DocumentsNamespace', 'delete'),
   },
   {
+    slug: 'documents-proof',
+    displayName: 'documents.proof',
+    exampleFile: 'documents-proof.ts',
+    errorCodes: ['DOCUMENT_NOT_FOUND', 'PROOF_NOT_AVAILABLE', 'FORBIDDEN', 'VALIDATION_ERROR', 'INVALID_API_KEY', 'PROOF_SIGNING_UNAVAILABLE', 'INTERNAL_ERROR'],
+    locate: (td) => findMethod(td, 'DocumentsNamespace', 'proof'),
+  },
+  {
+    slug: 'documents-verify',
+    displayName: 'documents.verify',
+    exampleFile: 'documents-verify.ts',
+    errorCodes: ['VALIDATION_ERROR', 'INVALID_API_KEY', 'INTERNAL_ERROR'],
+    locate: (td) => findMethod(td, 'DocumentsNamespace', 'verify'),
+  },
+  {
+    slug: 'documents-verify-bytes',
+    displayName: 'documents.verifyBytes',
+    exampleFile: 'documents-verify.ts',
+    errorCodes: ['INVALID_API_KEY', 'INTERNAL_ERROR'],
+    locate: (td) => findMethod(td, 'DocumentsNamespace', 'verifyBytes'),
+  },
+  {
     slug: 'render-to-file',
     displayName: 'renderToFile',
     exampleFile: 'render-to-file.ts',
     errorCodes: [...RENDER_ERRORS, 'DOWNLOAD_FAILED'],
     locate: (td) => findFirst(td, (n) => n.name === 'renderToFile' && n.kind === KIND.Function),
+  },
+  {
+    slug: 'verify-file',
+    displayName: 'verifyFile',
+    exampleFile: 'documents-verify.ts',
+    errorCodes: ['io_error', 'INVALID_API_KEY', 'INTERNAL_ERROR'],
+    locate: (td) => findFirst(td, (n) => n.name === 'verifyFile' && n.kind === KIND.Function),
   },
 ];
 
