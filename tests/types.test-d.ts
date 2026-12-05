@@ -119,6 +119,33 @@ test('DocumentDescriptor.environment is any environment name', () => {
 	expectTypeOf<DocumentDescriptor['environment']>().toEqualTypeOf<string>();
 });
 
+test('DocumentDescriptor.sha256 is a string or null', () => {
+	expectTypeOf<DocumentDescriptor['sha256']>().toEqualTypeOf<string | null>();
+});
+
+test('client.documents.proof returns Promise<DocumentProofResult>', () => {
+	const c = new PoliPage({ apiKey: 'pp_sandbox_x' });
+	expectTypeOf(c.documents.proof).returns.resolves.toEqualTypeOf<Sdk.DocumentProofResult>();
+	expectTypeOf<Sdk.DocumentProofResult['jws']>().toEqualTypeOf<string>();
+	expectTypeOf<Sdk.DocumentProof['document']>().toEqualTypeOf<Sdk.DocumentProofDocument>();
+	expectTypeOf<Sdk.DocumentProof['hashes']>().toEqualTypeOf<Sdk.DocumentProofHashes>();
+	expectTypeOf<Sdk.DocumentProof['engineVersion']>().toEqualTypeOf<string | null>();
+	expectTypeOf<Sdk.DocumentProof['type']>().toEqualTypeOf<string>();
+	expectTypeOf<Sdk.DocumentProof['version']>().toEqualTypeOf<number>();
+	expectTypeOf<Sdk.DocumentProofDocument['state']>().toEqualTypeOf<string>();
+	expectTypeOf<Sdk.DocumentProofHashes['dataSha256']>().toEqualTypeOf<string | null>();
+});
+
+test('client.documents.verify and verifyBytes return Promise<VerifyResult>', () => {
+	const c = new PoliPage({ apiKey: 'pp_sandbox_x' });
+	expectTypeOf(c.documents.verify).returns.resolves.toEqualTypeOf<Sdk.VerifyResult>();
+	expectTypeOf(c.documents.verifyBytes).returns.resolves.toEqualTypeOf<Sdk.VerifyResult>();
+	expectTypeOf<Sdk.VerifyResult['matches']>().toEqualTypeOf<Sdk.IntegrityMatch[]>();
+	expectTypeOf<Sdk.IntegrityMatch['state']>().toEqualTypeOf<string>();
+	void c.documents.verifyBytes(new Uint8Array(0));
+	void c.documents.verifyBytes(new ArrayBuffer(0));
+});
+
 test('DocumentDescriptor has no version', () => {
 	expectTypeOf<DocumentDescriptor>().not.toHaveProperty('version');
 });
@@ -167,6 +194,9 @@ test('every documents method takes a last { signal } argument', () => {
 	void c.documents.thumbnails('doc_id', undefined, { signal });
 	void c.documents.thumbnails('doc_id', { width: 320 }, { signal });
 	void c.documents.delete('doc_id', { signal });
+	void c.documents.proof('doc_id', { signal });
+	void c.documents.verify('0'.repeat(64), { signal });
+	void c.documents.verifyBytes(new Uint8Array(0), { signal });
 	expectTypeOf<Sdk.DocumentsRequestOptions>().toEqualTypeOf<{ signal?: AbortSignal }>();
 });
 
@@ -178,7 +208,7 @@ test('Thumbnail and ThumbnailOptions are re-exported', () => {
 /** The literal members of a `'A' | 'B' | (string & {})` union. */
 type KnownCodes<T> = T extends string ? (string extends T ? never : T) : never;
 
-test('PoliPageErrorCode knows exactly the SDK codes and the 36 API codes', () => {
+test('PoliPageErrorCode knows exactly the SDK codes and the 38 API codes', () => {
 	expectTypeOf<KnownCodes<PoliPageErrorCode>>().toEqualTypeOf<
 		// SDK
 		| 'invalid_options'
@@ -208,6 +238,7 @@ test('PoliPageErrorCode knows exactly the SDK codes and the 36 API codes', () =>
 		| 'TEMPLATE_NOT_FOUND'
 		| 'DOCUMENT_NOT_FOUND'
 		| 'DOCUMENT_GONE'
+		| 'PROOF_NOT_AVAILABLE'
 		| 'VALIDATION_ERROR'
 		| 'MISSING_DATA'
 		| 'MISSING_TEMPLATE_SLUG'
@@ -225,6 +256,7 @@ test('PoliPageErrorCode knows exactly the SDK codes and the 36 API codes', () =>
 		| 'STORAGE_ACCESS_DENIED'
 		| 'PUBLISH_IN_PROGRESS'
 		| 'RENDER_TIMEOUT'
+		| 'PROOF_SIGNING_UNAVAILABLE'
 	>();
 });
 

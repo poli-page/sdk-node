@@ -10,6 +10,8 @@ const ISOMORPHIC_SOURCES = [
 	'../src/internal/http.ts',
 	'../src/types.ts',
 	'../src/error.ts',
+	'../src/documents.ts',
+	'../src/internal/sha256.ts',
 ];
 
 describe('main entry is isomorphic', () => {

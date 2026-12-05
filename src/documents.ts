@@ -1,13 +1,16 @@
 import { attachDownloadPdf } from './internal/download.js';
+import { sha256Hex } from './internal/sha256.js';
 import type { SdkContext } from './render.js';
 import type {
 	DocumentDescriptor,
 	DocumentPreviewResult,
+	DocumentProofResult,
 	DocumentsNamespace,
 	DocumentsRequestOptions,
 	RawDocumentDescriptor,
 	Thumbnail,
 	ThumbnailOptions,
+	VerifyResult,
 } from './types.js';
 
 /**
@@ -96,6 +99,53 @@ export async function documentsDelete(
 }
 
 /**
+ * Implementation of `client.documents.proof`. Wired by
+ * `createDocumentsNamespace`.
+ *
+ * GETs `/v1/documents/:id/proof` and returns `{ proof, jws }` as the API
+ * sends it. The signature is not verified here.
+ */
+export async function documentsProof(
+	ctx: SdkContext,
+	id: string,
+	options?: DocumentsRequestOptions,
+): Promise<DocumentProofResult> {
+	const response = await ctx.get(`/v1/documents/${encodeURIComponent(id)}/proof`, options?.signal);
+	return (await ctx.json(response)) as DocumentProofResult;
+}
+
+/**
+ * Implementation of `client.documents.verify`. Wired by
+ * `createDocumentsNamespace`.
+ *
+ * POSTs `{ sha256 }` to `/v1/integrity/verify` and returns `{ matches }`.
+ * The hash is not validated here: the API answers `400 VALIDATION_ERROR`.
+ */
+export async function documentsVerify(
+	ctx: SdkContext,
+	sha256: string,
+	options?: DocumentsRequestOptions,
+): Promise<VerifyResult> {
+	const response = await ctx.post('/v1/integrity/verify', { sha256 }, options?.signal);
+	return (await ctx.json(response)) as VerifyResult;
+}
+
+/**
+ * Implementation of `client.documents.verifyBytes`. Wired by
+ * `createDocumentsNamespace`.
+ *
+ * Hashes `bytes` locally with SHA-256 and calls `documentsVerify`; the bytes
+ * are never sent.
+ */
+export async function documentsVerifyBytes(
+	ctx: SdkContext,
+	bytes: Uint8Array | ArrayBuffer,
+	options?: DocumentsRequestOptions,
+): Promise<VerifyResult> {
+	return documentsVerify(ctx, await sha256Hex(bytes), options);
+}
+
+/**
  * Build the object exposed as `client.documents`. Each method captures the
  * provided `ctx` and forwards to the corresponding free function.
  *
@@ -108,5 +158,8 @@ export function createDocumentsNamespace(ctx: SdkContext): DocumentsNamespace {
 		thumbnails: (id, options, requestOptions) =>
 			documentsThumbnails(ctx, id, options, requestOptions),
 		delete: (id, options) => documentsDelete(ctx, id, options),
+		proof: (id, options) => documentsProof(ctx, id, options),
+		verify: (sha256, options) => documentsVerify(ctx, sha256, options),
+		verifyBytes: (bytes, options) => documentsVerifyBytes(ctx, bytes, options),
 	};
 }

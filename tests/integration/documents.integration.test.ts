@@ -72,4 +72,26 @@ describeIfKey('integration: documents.* round trip', () => {
 			expect((err as PoliPageError).code).toBe('DOCUMENT_GONE');
 		}
 	});
+
+	it('render.document → documents.proof → downloadPdf → verifyBytes, and verify of an unknown hash', async () => {
+		const client = new PoliPage({ apiKey: apiKey!, baseUrl });
+
+		const doc = await client.render.document({ project, template, data: { id: Date.now() } });
+		expect(doc.sha256).toMatch(/^[0-9a-f]{64}$/);
+
+		// The proof records the hash of the PDF the render produced, signed as a compact JWS.
+		const { proof, jws } = await client.documents.proof(doc.documentId);
+		expect(proof.hashes.pdfSha256).toBe(doc.sha256);
+		expect(proof.document.id).toBe(doc.documentId);
+		expect(jws.split('.')).toHaveLength(3);
+
+		// Hashing the downloaded PDF locally finds the document again.
+		const pdf = await doc.downloadPdf();
+		const { matches } = await client.documents.verifyBytes(pdf);
+		expect(matches.map((m) => m.documentId)).toContain(doc.documentId);
+
+		// No PDF has this hash.
+		const none = await client.documents.verify('0'.repeat(64));
+		expect(none.matches).toEqual([]);
+	});
 });

@@ -1,5 +1,5 @@
-import { randomUUID } from 'node:crypto';
-import { constants } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { constants, createReadStream } from 'node:fs';
 import {
 	access,
 	lstat,
@@ -15,7 +15,7 @@ import {
 import { basename, dirname, join, resolve } from 'node:path';
 import { PoliPageError } from './error.js';
 import type { PoliPage } from './index.js';
-import type { RenderInput } from './types.js';
+import type { DocumentsRequestOptions, RenderInput, VerifyResult } from './types.js';
 
 /**
  * The runtime's own text for `err`, without the paths Node appends to a
@@ -38,6 +38,20 @@ function reasonOf(err: unknown): string {
 function ioError(outputPath: string, err: unknown): PoliPageError {
 	return new PoliPageError(
 		`Failed to write PDF: ${outputPath}: ${reasonOf(err)}`,
+		'io_error',
+		undefined,
+		undefined,
+		{ cause: err },
+	);
+}
+
+/**
+ * `io_error`: the file at `path` could not be read. The message names the
+ * path the caller passed: `Failed to read file: <path>: <reason>`.
+ */
+function readError(path: string, err: unknown): PoliPageError {
+	return new PoliPageError(
+		`Failed to read file: ${path}: ${reasonOf(err)}`,
 		'io_error',
 		undefined,
 		undefined,
@@ -115,6 +129,17 @@ async function checkExistingTarget(path: string): Promise<number | undefined> {
 	if (!stats.isFile()) throw new Error('not a regular file');
 	await access(path, constants.W_OK);
 	return stats.mode & 0o777;
+}
+
+/**
+ * Fails unless `path` is a regular file, from its attributes only (`stat`,
+ * which follows symbolic links): it is never opened, since opening a FIFO
+ * blocks until a writer appears and no signal ends that wait. A directory,
+ * FIFO, socket or device fails with `not a regular file`, as in
+ * `checkExistingTarget`.
+ */
+async function checkRegularFile(path: string): Promise<void> {
+	if (!(await stat(path)).isFile()) throw new Error('not a regular file');
 }
 
 /** Fails unless `path` is a directory this process can create files in. */
@@ -221,4 +246,63 @@ export async function renderToFile(
 			await rm(tempPath, { force: true }).catch(() => {});
 		}
 	}
+}
+
+/**
+ * Hash a file locally with SHA-256 and call `client.documents.verify` with
+ * the hash: the documents of the key's organization, environment and
+ * project scope whose PDF has this hash, newest first. The file is never
+ * uploaded, and it is read as a stream in chunks, never whole into memory.
+ *
+ * It reads regular files only. `path` is checked from its attributes
+ * first (`stat`, which follows symbolic links), without opening it: a
+ * directory, FIFO, socket or device such as `/dev/stdin` is refused with the
+ * reason `not a regular file`, since opening a FIFO would wait for a writer
+ * and no `signal` can end that wait. To hash a stream, read it and call
+ * `client.documents.verifyBytes`.
+ *
+ * A file that cannot be read (missing, not a regular file, unreadable)
+ * raises a `PoliPageError` with code `io_error`, no `status`, and a message
+ * made of `Failed to read file: `, `path` as passed, `: ` and the reason:
+ * `not a regular file`, or Node's own error text without its paths, for
+ * example `Failed to read file: ./invoice.pdf: ENOENT: no such file or
+ * directory`. The underlying error is the `cause`. It is never retryable,
+ * and no request is sent. An abort of `signal` while the file is read raises
+ * `aborted`.
+ *
+ * Node-only: uses `node:fs`. Import from `@poli-page/sdk/node` rather than
+ * the main entry. For bytes already in memory, use
+ * `client.documents.verifyBytes`, which also runs on edge runtimes.
+ *
+ * @example
+ * ```ts
+ * import { PoliPage } from '@poli-page/sdk';
+ * import { verifyFile } from '@poli-page/sdk/node';
+ *
+ * const client = new PoliPage({ apiKey: process.env.POLI_PAGE_API_KEY! });
+ * const { matches } = await verifyFile(client, './invoices/INV-001.pdf');
+ * if (matches.length === 0) console.log('Not a Poli Page document');
+ * ```
+ */
+export async function verifyFile(
+	client: PoliPage,
+	path: string,
+	options?: DocumentsRequestOptions,
+): Promise<VerifyResult> {
+	const signal = options?.signal;
+	const hash = createHash('sha256');
+	try {
+		await checkRegularFile(path);
+		for await (const chunk of createReadStream(path, { signal })) {
+			hash.update(chunk as Buffer);
+		}
+	} catch (err) {
+		if (signal?.aborted) {
+			throw new PoliPageError('Request was aborted', 'aborted', undefined, undefined, {
+				cause: err,
+			});
+		}
+		throw readError(path, err);
+	}
+	return client.documents.verify(hash.digest('hex'), options);
 }
