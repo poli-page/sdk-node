@@ -8,7 +8,7 @@ const SDK_INTERNAL = [
   { code: 'aborted',         when: 'Caller-supplied `signal` aborted the request. Not retryable.' },
   { code: 'DOWNLOAD_FAILED', when: 'Fetching the PDF bytes from the presigned URL failed (`downloadPdf()`, `render.pdf`, `render.pdfStream`), or outlasted `timeout` (`Failed to download PDF: timeout`). Never retryable, whatever the storage status; refresh with `documents.get(id)`.' },
   { code: 'invalid_response', when: 'A 2xx answer whose body is not JSON, from a method that expects JSON (`Invalid response: HTTP <status> body is not JSON`, with the real status). Not retryable.' },
-  { code: 'io_error',         when: '`renderToFile` could not write the file (`Failed to write PDF: <reason>`; the target is left untouched), or `verifyFile` could not read it (`Failed to read file: <reason>`; no request is sent). The runtime error is the `cause`. Not retryable.' },
+  { code: 'io_error',         when: '`renderToFile` could not write the file (`Failed to write PDF: <reason>`; the target is left untouched), or `verifyFile` could not read it (`Failed to read file: <reason>`, `not a regular file` for a directory, FIFO or device; no request is sent). The runtime error is the `cause`. Not retryable.' },
 ];
 
 const API_AUTH = [

@@ -155,7 +155,7 @@ const byHash = await client.documents.verify(sha256);
 // matches: [] when no document has this hash
 ```
 
-`proof` is returned as the API sends it, and `jws` is the same payload signed by Poli Page as a compact JWS (ES256). The SDK does not check the signature: to verify it offline, use a JOSE library with the public keys at `https://api.poli.page/.well-known/jwks.json`. A document with no recorded hash raises `PROOF_NOT_AVAILABLE`. `verifyFile` and `verifyBytes` hash on your side and send only the hash: the file never leaves your machine. A file `verifyFile` cannot read throws `PoliPageError` with code `io_error` and the message `Failed to read file: <path>: <reason>`, before any request.
+`proof` is returned as the API sends it, and `jws` is the same payload signed by Poli Page as a compact JWS (ES256). The SDK does not check the signature: to verify it offline, use a JOSE library with the public keys at `https://api.poli.page/.well-known/jwks.json`. A document with no recorded hash raises `PROOF_NOT_AVAILABLE`. `verifyFile` and `verifyBytes` hash on your side and send only the hash: the file never leaves your machine. `verifyFile` reads regular files only: a directory, FIFO or device is refused with the reason `not a regular file`, checked without opening it. A file it cannot read throws `PoliPageError` with code `io_error` and the message `Failed to read file: <path>: <reason>`, before any request.
 
 ## Authentication & environments
 

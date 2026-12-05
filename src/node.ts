@@ -131,6 +131,17 @@ async function checkExistingTarget(path: string): Promise<number | undefined> {
 	return stats.mode & 0o777;
 }
 
+/**
+ * Fails unless `path` is a regular file, from its attributes only (`stat`,
+ * which follows symbolic links): it is never opened, since opening a FIFO
+ * blocks until a writer appears and no signal ends that wait. A directory,
+ * FIFO, socket or device fails with `not a regular file`, as in
+ * `checkExistingTarget`.
+ */
+async function checkRegularFile(path: string): Promise<void> {
+	if (!(await stat(path)).isFile()) throw new Error('not a regular file');
+}
+
 /** Fails unless `path` is a directory this process can create files in. */
 async function checkParentDirectory(path: string): Promise<void> {
 	if (!(await stat(path)).isDirectory()) {
@@ -243,13 +254,20 @@ export async function renderToFile(
  * project scope whose PDF has this hash, newest first. The file is never
  * uploaded, and it is read as a stream in chunks, never whole into memory.
  *
- * A file that cannot be read (missing, a directory, unreadable) raises a
- * `PoliPageError` with code `io_error`, no `status`, and a message made of
- * `Failed to read file: `, `path` as passed, `: ` and Node's own error text
- * without its paths, for example
- * `Failed to read file: ./invoice.pdf: ENOENT: no such file or directory`.
- * The file system error is the `cause`. It is never retryable, and no
- * request is sent. An abort of `signal` while the file is read raises
+ * It reads regular files only. `path` is checked from its attributes
+ * first (`stat`, which follows symbolic links), without opening it: a
+ * directory, FIFO, socket or device such as `/dev/stdin` is refused with the
+ * reason `not a regular file`, since opening a FIFO would wait for a writer
+ * and no `signal` can end that wait. To hash a stream, read it and call
+ * `client.documents.verifyBytes`.
+ *
+ * A file that cannot be read (missing, not a regular file, unreadable)
+ * raises a `PoliPageError` with code `io_error`, no `status`, and a message
+ * made of `Failed to read file: `, `path` as passed, `: ` and the reason:
+ * `not a regular file`, or Node's own error text without its paths, for
+ * example `Failed to read file: ./invoice.pdf: ENOENT: no such file or
+ * directory`. The underlying error is the `cause`. It is never retryable,
+ * and no request is sent. An abort of `signal` while the file is read raises
  * `aborted`.
  *
  * Node-only: uses `node:fs`. Import from `@poli-page/sdk/node` rather than
@@ -274,6 +292,7 @@ export async function verifyFile(
 	const signal = options?.signal;
 	const hash = createHash('sha256');
 	try {
+		await checkRegularFile(path);
 		for await (const chunk of createReadStream(path, { signal })) {
 			hash.update(chunk as Buffer);
 		}

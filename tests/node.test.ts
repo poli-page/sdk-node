@@ -5,6 +5,7 @@ import {
 	lstat,
 	mkdir,
 	mkdtemp,
+	open,
 	readFile,
 	readdir,
 	readlink,
@@ -15,6 +16,7 @@ import {
 } from 'node:fs/promises';
 import type * as FsPromises from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
+import { constants } from 'node:fs';
 import { createServer as createNetServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -546,6 +548,8 @@ describe('renderToFile io_error', () => {
 });
 
 describe('verifyFile (sub-export)', () => {
+	// FIFOs and symbolic links need a POSIX file system.
+	const isWindows = process.platform === 'win32';
 	/** SHA-256 of the three ASCII bytes `abc`. */
 	const abcSha256 = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
 	const match = {
@@ -607,12 +611,49 @@ describe('verifyFile (sub-export)', () => {
 		expect((error.cause as NodeJS.ErrnoException).code).toBe('ENOENT');
 	});
 
-	it('a directory is io_error, and no request is sent', async () => {
+	it('a directory is io_error (not a regular file), and no request is sent', async () => {
 		answerMatches();
 		const path = join(tempDir, 'a-directory');
 		await mkdir(path, { recursive: true });
 		const err: unknown = await verifyFile(client(), path).catch((e: unknown) => e);
-		expectReadError(err, path);
+		const error = expectReadError(err, path);
+		expect(error.message).toBe(`Failed to read file: ${path}: not a regular file`);
+	});
+
+	it.skipIf(isWindows)('a FIFO is io_error (not a regular file) at once, never opened', async () => {
+		answerMatches();
+		const path = join(tempDir, 'a-fifo');
+		execFileSync('mkfifo', [path]);
+		// Opening a FIFO for reading blocks until a writer opens it, and no
+		// signal ends that wait: race the call against a timer, and if the timer
+		// wins, open the FIFO for writing to release the reader before failing.
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const hung = new Promise<'hung'>((resolve) => {
+			timer = setTimeout(() => resolve('hung'), 1_000);
+		});
+		const outcome = await Promise.race([
+			verifyFile(client(), path).catch((e: unknown) => e),
+			hung,
+		]);
+		clearTimeout(timer);
+		if (outcome === 'hung') {
+			const writer = await open(path, constants.O_WRONLY | constants.O_NONBLOCK);
+			await writer.close();
+			throw new Error('verifyFile opened the FIFO and waited for a writer');
+		}
+		const error = expectReadError(outcome, path);
+		expect(error.message).toBe(`Failed to read file: ${path}: not a regular file`);
+		expect((await lstat(path)).isFIFO()).toBe(true);
+	});
+
+	it.skipIf(isWindows)('follows a symbolic link to a regular file', async () => {
+		answerMatches();
+		const dir = join(tempDir, 'verify-link');
+		await mkdir(dir, { recursive: true });
+		await writeFile(join(dir, 'real.txt'), 'abc');
+		await symlink('real.txt', join(dir, 'link.txt'));
+		await verifyFile(client(), join(dir, 'link.txt'));
+		expect(bodies).toEqual([`{"sha256":"${abcSha256}"}`]);
 	});
 
 	it('an aborted signal is aborted, and no request is sent', async () => {
