@@ -8,6 +8,8 @@ Upgrade steps for breaking changes are on the docs site's [migration page](https
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-05
+
 ### Added
 
 - `sha256` on `DocumentDescriptor`: the SHA-256 of the PDF, recorded at render time; `null` when no hash was recorded or when the API does not send it yet.
@@ -17,7 +19,7 @@ Upgrade steps for breaking changes are on the docs site's [migration page](https
 
 ### Changed
 
-- CI and release workflows pin the API contract v0.19.0-dev.2.
+- CI and release workflows pin the API contract v0.19.0.
 
 ## [0.18.0] - 2026-12-04
 
