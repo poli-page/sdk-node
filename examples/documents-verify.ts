@@ -12,7 +12,8 @@ if (matches.length === 0) {
   console.log('No Poli Page document has this PDF.');
 }
 for (const match of matches) {
-  console.log(`${match.documentId}: ${match.templateSlug}, ${match.createdAt} (${match.state})`);
+  const template = match.templateSlug ?? 'unknown template';
+  console.log(`${match.documentId}: ${template}, ${match.createdAt} (${match.state})`);
 }
 
 // Bytes already in memory (runs on edge runtimes too), or a hash you computed.
