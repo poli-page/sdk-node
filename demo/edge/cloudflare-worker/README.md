@@ -54,7 +54,7 @@ You'll see the report page with all nine steps inline. The fact that `wrangler d
 ```bash
 npm run build:esm                   # from the SDK repo root
 npm --prefix demo/edge/cloudflare-worker install
-node --test demo/edge/cloudflare-worker/worker.test.mjs
+npm --prefix demo/edge/cloudflare-worker test
 ```
 
 The test runs the real SDK against a stubbed `fetch`.

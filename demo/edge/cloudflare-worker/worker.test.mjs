@@ -158,10 +158,24 @@ describe('document routes', () => {
 		assert.deepEqual(apiCalls()[0].body, {});
 	});
 
+	it('GET /documents/{id}/thumbnails treats empty width and format as unset', async () => {
+		const res = await call('/documents/doc_1/thumbnails?width=&format=');
+		assert.equal(res.status, 200);
+		assert.deepEqual(apiCalls()[0].body, {});
+	});
+
 	it('answers an unknown route 404', async () => {
 		const res = await call('/documents/doc_1/nope');
 		assert.equal(res.status, 404);
 	});
+
+	for (const [method, path] of [['GET', '/documents/%E0'], ['PUT', '/documents/%'], ['DELETE', '/documents/%E0/preview']]) {
+		it(`answers ${method} ${path} (malformed percent-escape) 404 without calling the API`, async () => {
+			const res = await call(path, method);
+			assert.equal(res.status, 404);
+			assert.equal(apiCalls().length, 0);
+		});
+	}
 });
 
 describe('GET /errors/not-found', () => {

@@ -108,7 +108,8 @@ export default {
 async function routeDemo(client, method, url) {
 	const { pathname, searchParams } = url;
 	const documentRoute = pathname.match(/^\/documents\/([^/]+)(\/preview|\/thumbnails)?$/);
-	const id = documentRoute && decodeURIComponent(documentRoute[1]);
+	const id = documentRoute && safeDecode(documentRoute[1]);
+	if (documentRoute && id === null) return new Response('not found', { status: 404 });
 	const sub = documentRoute?.[2];
 
 	try {
@@ -153,11 +154,20 @@ function demoInput(searchParams) {
 	};
 }
 
-/** `width` and `format` from the query; an unset one is left to the API default. */
+/** A path segment decoded, or null when its percent-escape is malformed. */
+function safeDecode(segment) {
+	try {
+		return decodeURIComponent(segment);
+	} catch {
+		return null;
+	}
+}
+
+/** `width` and `format` from the query; an unset or empty one is left to the API default. */
 function thumbnailOptions(searchParams) {
 	const options = {};
-	if (searchParams.has('width')) options.width = Number(searchParams.get('width'));
-	if (searchParams.has('format')) options.format = searchParams.get('format');
+	if (searchParams.get('width')) options.width = Number(searchParams.get('width'));
+	if (searchParams.get('format')) options.format = searchParams.get('format');
 	return options;
 }
 
