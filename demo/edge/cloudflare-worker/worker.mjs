@@ -10,6 +10,13 @@
  * have no filesystem — but the slot stays numbered so the report reads
  * parallel to the Node demos.
  *
+ * The demo contract routes run one step each (see `routeDemo`):
+ *   GET /render/pdf, GET /render/stream, POST /documents,
+ *   GET /documents/{id}, GET /documents/{id}/preview,
+ *   GET /documents/{id}/thumbnails?width=&format=, DELETE /documents/{id}.
+ * The render routes take optional `project`, `template` and `name` query
+ * parameters (default getting-started / welcome / SDK Demo).
+ *
  * GET /errors/not-found runs the `not-found` step alone and answers with the
  * caught error's `toPayload()` body and status (404 TEMPLATE_NOT_FOUND); any
  * other outcome answers 500 and names it.
@@ -28,24 +35,12 @@ export default {
 			baseUrl: env.POLI_PAGE_BASE_URL,
 		});
 
-		if (new URL(request.url).pathname === '/errors/not-found') {
-			try {
-				await renderNotFound(client);
-			} catch (err) {
-				if (isTemplateNotFound(err)) return Response.json(err.toPayload(), { status: 404 });
-				if (!(err instanceof PoliPageError)) throw err;
-				return new Response(`unexpected: expected 404 TEMPLATE_NOT_FOUND, got ${err.status ?? '(no status)'} ${err.code}`, { status: 500 });
-			}
-			return new Response('unexpected: rendering a template that does not exist succeeded', { status: 500 });
-		}
+		const url = new URL(request.url);
+		if (url.pathname !== '/') return routeDemo(client, request.method, url);
 
 		// getting-started/welcome is published into every organization's
 		// sandbox environment when the organization is created.
-		const projectInput = {
-			project: 'getting-started',
-			template: 'welcome',
-			data: { name: 'SDK Demo' },
-		};
+		const projectInput = demoInput(new URLSearchParams());
 
 		// First wave: run the independent SDK paths in parallel. `allSettled`
 		// lets us collect every outcome (success or failure) so the report
@@ -99,6 +94,88 @@ export default {
 		);
 	},
 };
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Demo contract routes
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * The demo contract: one route per SDK call of the report, so the demo page
+ * can run each step alone. PDFs answer `application/pdf`, descriptors and
+ * lists JSON, delete 204. An SDK error answers its `toPayload()` body and
+ * status; any other path or method answers 404.
+ */
+async function routeDemo(client, method, url) {
+	const { pathname, searchParams } = url;
+	const documentRoute = pathname.match(/^\/documents\/([^/]+)(\/preview|\/thumbnails)?$/);
+	const id = documentRoute && decodeURIComponent(documentRoute[1]);
+	const sub = documentRoute?.[2];
+
+	try {
+		if (method === 'GET' && pathname === '/errors/not-found') return await notFoundResponse(client);
+		if (method === 'GET' && pathname === '/render/pdf') {
+			return pdfResponse(await client.render.pdf(demoInput(searchParams)));
+		}
+		if (method === 'GET' && pathname === '/render/stream') {
+			return pdfResponse(await client.render.pdfStream(demoInput(searchParams)));
+		}
+		if (method === 'POST' && pathname === '/documents') {
+			return Response.json(await client.render.document(demoInput(searchParams)));
+		}
+		if (method === 'GET' && documentRoute && !sub) return Response.json(await client.documents.get(id));
+		if (method === 'GET' && sub === '/preview') return Response.json(await client.documents.preview(id));
+		if (method === 'GET' && sub === '/thumbnails') {
+			return Response.json(await client.documents.thumbnails(id, thumbnailOptions(searchParams)));
+		}
+		if (method === 'DELETE' && documentRoute && !sub) {
+			await client.documents.delete(id);
+			return new Response(null, { status: 204 });
+		}
+	} catch (err) {
+		if (!(err instanceof PoliPageError)) throw err;
+		const payload = err.toPayload();
+		return Response.json(payload, { status: payload.status ?? 500 });
+	}
+	return new Response('not found', { status: 404 });
+}
+
+/**
+ * The render input: `project`, `template` and `name` (into `data.name`) from
+ * the query, each defaulting to the sandbox's getting-started/welcome.
+ * getting-started/welcome is published into every organization's sandbox
+ * environment when the organization is created.
+ */
+function demoInput(searchParams) {
+	return {
+		project: searchParams.get('project') || 'getting-started',
+		template: searchParams.get('template') || 'welcome',
+		data: { name: searchParams.get('name') || 'SDK Demo' },
+	};
+}
+
+/** `width` and `format` from the query; an unset one is left to the API default. */
+function thumbnailOptions(searchParams) {
+	const options = {};
+	if (searchParams.has('width')) options.width = Number(searchParams.get('width'));
+	if (searchParams.has('format')) options.format = searchParams.get('format');
+	return options;
+}
+
+function pdfResponse(body) {
+	return new Response(body, { headers: { 'content-type': 'application/pdf' } });
+}
+
+/** The `not-found` step alone: the caught error's payload and status, else 500. */
+async function notFoundResponse(client) {
+	try {
+		await renderNotFound(client);
+	} catch (err) {
+		if (isTemplateNotFound(err)) return Response.json(err.toPayload(), { status: 404 });
+		if (!(err instanceof PoliPageError)) throw err;
+		return new Response(`unexpected: expected 404 TEMPLATE_NOT_FOUND, got ${err.status ?? '(no status)'} ${err.code}`, { status: 500 });
+	}
+	return new Response('unexpected: rendering a template that does not exist succeeded', { status: 500 });
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
