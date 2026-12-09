@@ -33,7 +33,7 @@ const DESCRIPTOR = {
 };
 const NOT_FOUND = { code: 'TEMPLATE_NOT_FOUND', message: 'Template does-not-exist not found' };
 
-const env = { POLI_PAGE_API_KEY: 'pp_test', POLI_PAGE_BASE_URL: API };
+const env = { POLI_PAGE_API_KEY: 'pp_test', POLI_PAGE_BASE_URL: API, DEMO_ROUTES: '1' };
 const realFetch = globalThis.fetch;
 let calls;
 
@@ -176,6 +176,32 @@ describe('document routes', () => {
 			assert.equal(apiCalls().length, 0);
 		});
 	}
+});
+
+describe('without DEMO_ROUTES', () => {
+	const closed = { POLI_PAGE_API_KEY: 'pp_test', POLI_PAGE_BASE_URL: API };
+
+	for (const [method, path] of [
+		['GET', '/render/pdf'],
+		['GET', '/render/stream'],
+		['POST', '/documents'],
+		['GET', '/documents/doc_1'],
+		['GET', '/documents/doc_1/preview'],
+		['GET', '/documents/doc_1/thumbnails'],
+		['DELETE', '/documents/doc_1'],
+	]) {
+		it(`answers ${method} ${path} 404 without calling the API`, async () => {
+			const res = await worker.fetch(new Request(`https://demo.test${path}`, { method }), closed);
+			assert.equal(res.status, 404);
+			assert.equal(apiCalls().length, 0);
+		});
+	}
+
+	it('keeps answering GET /errors/not-found', async () => {
+		const res = await worker.fetch(new Request('https://demo.test/errors/not-found'), closed);
+		assert.equal(res.status, 404);
+		assert.equal((await res.json()).code, 'TEMPLATE_NOT_FOUND');
+	});
 });
 
 describe('GET /errors/not-found', () => {

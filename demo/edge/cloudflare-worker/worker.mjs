@@ -10,7 +10,8 @@
  * have no filesystem — but the slot stays numbered so the report reads
  * parallel to the Node demos.
  *
- * The demo contract routes run one step each (see `routeDemo`):
+ * The demo contract routes run one step each (see `routeDemo`). They are
+ * unauthenticated, so they answer only when `env.DEMO_ROUTES` is `1`:
  *   GET /render/pdf, GET /render/stream, POST /documents,
  *   GET /documents/{id}, GET /documents/{id}/preview,
  *   GET /documents/{id}/thumbnails?width=&format=, DELETE /documents/{id}.
@@ -36,7 +37,16 @@ export default {
 		});
 
 		const url = new URL(request.url);
-		if (url.pathname !== '/') return routeDemo(client, request.method, url);
+		if (url.pathname !== '/') {
+			// The contract routes act on any document id and render any template
+			// under the deployer's key with no authentication, so they answer
+			// only when the deployment opts in (`DEMO_ROUTES=1`, which
+			// `npm run dev` sets). `/errors/not-found` takes no input and stays on.
+			if (env.DEMO_ROUTES !== '1' && url.pathname !== '/errors/not-found') {
+				return new Response('not found', { status: 404 });
+			}
+			return routeDemo(client, request.method, url);
+		}
 
 		// getting-started/welcome is published into every organization's
 		// sandbox environment when the organization is created.
