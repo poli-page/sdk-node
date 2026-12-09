@@ -38,7 +38,7 @@ const realFetch = globalThis.fetch;
 let calls;
 
 /** The `{ method, path, body }` of each API call the stub received, in order. */
-const apiCalls = () => calls.filter((c) => c.url.startsWith(API));
+const apiCalls = () => calls.filter((c) => new URL(c.url).origin === API);
 
 function json(body, status = 200, headers = {}) {
 	return new Response(JSON.stringify(body), {
@@ -52,7 +52,7 @@ beforeEach(() => {
 	globalThis.fetch = async (url, init = {}) => {
 		url = String(url);
 		const body = init.body ? JSON.parse(init.body) : undefined;
-		calls.push({ url, method: init.method ?? 'GET', path: url.replace(API, ''), body });
+		calls.push({ url, method: init.method ?? 'GET', path: new URL(url).pathname, body });
 		if (url === PDF_URL) return new Response(PDF_BYTES, { headers: { 'content-type': 'application/pdf' } });
 		if (url === `${API}/v1/render`) {
 			return body.template === 'does-not-exist' ? json(NOT_FOUND, 404) : json(DESCRIPTOR);

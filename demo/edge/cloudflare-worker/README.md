@@ -59,6 +59,8 @@ npm --prefix demo/edge/cloudflare-worker test
 
 The test runs the real SDK against a stubbed `fetch`.
 
+CI does not run it yet (the SDK's CI runs the root vitest suite only), so run it by hand after changing `worker.mjs` or the SDK surface the demo routes use (`toPayload()`, the thumbnails request, `preview`).
+
 ## Deploy (optional)
 
 ```bash
