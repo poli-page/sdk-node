@@ -48,6 +48,8 @@ const wrangler = spawn(
 		'--port', String(PORT),
 		'--var', `POLI_PAGE_API_KEY:${apiKey}`,
 		'--var', `POLI_PAGE_BASE_URL:${baseUrl}`,
+		// Local only: turns on the unauthenticated demo contract routes.
+		'--var', 'DEMO_ROUTES:1',
 	],
 	{ stdio: 'inherit', shell: platform() === 'win32' },
 );
