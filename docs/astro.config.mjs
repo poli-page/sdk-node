@@ -9,6 +9,7 @@ import {
   enforcePageShape,
   canonicalSlugs,
 } from './src/preset/index.js';
+import { withTheme } from './src/preset/theme/with-theme.js';
 
 // The preset lives at docs/src/preset/. It's vendored from the
 // sdk-docs-preset reference repo; see docs/src/preset/README.md.
@@ -36,12 +37,18 @@ export default defineConfig({
   },
   integrations: [
     starlight(
-      polipagePreset({
-        language: 'node',
-        repo: 'poli-page/sdk-node',
-        package: { kind: 'npm', name: '@poli-page/sdk' },
-        minRuntime: '20.18',
-      }),
+      withTheme(
+        {
+          ...polipagePreset({
+            language: 'node',
+            repo: 'poli-page/sdk-node',
+            package: { kind: 'npm', name: '@poli-page/sdk' },
+            minRuntime: '20.18',
+          }),
+          // The home renders its own <h1> (RepoHome): see src/components/PageTitle.astro.
+          components: { PageTitle: './src/components/PageTitle.astro' },
+        },
+      ),
     ),
     // After starlight(), so Starlight uses this mdx() instead of its own.
     mdx({ optimize: true, remarkPlugins: lint }),

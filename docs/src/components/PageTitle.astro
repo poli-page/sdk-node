@@ -1,0 +1,11 @@
+---
+/*
+ * The page title, except on the home page. The home (`template: splash`) renders its own
+ * `<h1>` through `RepoHome`, so Starlight's `<h1 id="_top">` would be a second one.
+ */
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+
+const isHome = Astro.locals.starlightRoute.entry.data.template === 'splash';
+---
+
+{isHome ? null : <Default {...Astro.props} />}

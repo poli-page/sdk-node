@@ -2,17 +2,38 @@
 title: Poli Page Node.js SDK
 description: Render polished PDFs from HTML templates using the Poli Page Node.js SDK.
 template: splash
-hero:
-  tagline: Render polished PDFs from HTML templates.
-  actions:
-    - { text: Quick start, link: /sdk-node/getting-started/quick-start/, icon: rocket }
-    - { text: API reference, link: /sdk-node/reference/client/, icon: open-book }
 ---
 
-import { CardGrid, Card } from '@astrojs/starlight/components';
+import RepoHome from '@preset/theme/RepoHome.astro';
 
-<CardGrid>
-  <Card title="Quick start" icon="rocket">First successful render in under 30 seconds.</Card>
-  <Card title="Concepts" icon="puzzle">Auth, render modes, output handling, configuration.</Card>
-  <Card title="API reference" icon="open-book">Every public type and method, generated from source.</Card>
-</CardGrid>
+<RepoHome
+  crumb="Node.js SDK"
+  title="Poli Page for Node.js"
+  lead="Render polished PDFs from HTML templates."
+  actions={[
+    { text: 'Quick start', href: '/sdk-node/getting-started/quick-start/' },
+    { text: 'API reference', href: '/sdk-node/reference/client/' },
+  ]}
+  facts={[
+    { label: 'Package', value: '@poli-page/sdk' },
+    { label: 'Node.js', value: '20.18 or later' },
+    { label: 'Version' },
+  ]}
+  cards={[
+    {
+      title: 'Quick start',
+      description: 'First successful render in under 30 seconds.',
+      href: '/sdk-node/getting-started/quick-start/',
+    },
+    {
+      title: 'Concepts',
+      description: 'Auth, render modes, output handling, configuration.',
+      href: '/sdk-node/concepts/authentication/',
+    },
+    {
+      title: 'API reference',
+      description: 'Every public type and method, generated from source.',
+      href: '/sdk-node/reference/client/',
+    },
+  ]}
+/>
