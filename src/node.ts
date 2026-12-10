@@ -250,8 +250,8 @@ export async function renderToFile(
 
 /**
  * Hash a file locally with SHA-256 and call `client.documents.verify` with
- * the hash, which returns the documents of the key's organization,
- * environment and project scope whose PDF has this hash, newest first. The file is never
+ * the hash. It returns the documents of the key's organization, environment
+ * and project scope whose PDF has this hash, newest first. The file is never
  * uploaded, and it is read as a stream in chunks, never whole into memory.
  *
  * It reads regular files only. `path` is checked from its attributes
