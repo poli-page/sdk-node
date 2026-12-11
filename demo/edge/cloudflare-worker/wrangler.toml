@@ -8,3 +8,12 @@
 name = "poli-page-sdk-edge-demo"
 main = "worker.mjs"
 compatibility_date = "2025-07-18"
+
+# The shared Poli Page demo page (`public/poli-demo/`) and the manifest it reads
+# (`public/demo-manifest.json`). The worker answers `/` with the page through the
+# `ASSETS` binding. `html_handling = "none"` serves `/poli-demo/index.html` as
+# is, instead of redirecting it to `/poli-demo/`.
+[assets]
+directory = "public"
+binding = "ASSETS"
+html_handling = "none"

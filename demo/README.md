@@ -30,7 +30,7 @@ Notes:
 
 - **You don't need all three.** If you only ship to Node ESM, `demo:esm` is enough.
 - **The two Node demos write to sibling folders** (`demo/node/output-esm/` and `demo/node/output-cjs/`), so you can `diff` them to confirm both module systems return byte-equivalent results.
-- **The edge demo is the only one that renders an HTML report in the browser.** Node demos write artifacts to disk; the worker shows them inline at `localhost:8787`.
+- **The edge demo is the only one with a demo page in the browser.** Node demos write artifacts to disk; the worker serves the shared Poli Page demo page at `localhost:8787`, where you pick a call, run it, and see its code and result.
 
 ## Step 1 — Get an API key (you'll need this every time)
 
@@ -109,7 +109,7 @@ diff <(pdftotext demo/node/output-esm/render.pdf -) <(pdftotext demo/node/output
 npm run demo:edge
 ```
 
-This boots `wrangler dev` on `localhost:8787` and opens the report page, which shows the same nine steps (step 3, `renderToFile`, is skipped: edge runtimes have no filesystem). The `not-found` step is also served on its own as JSON. In another terminal:
+This boots `wrangler dev` on `localhost:8787` and opens the demo page, which lists the same calls (`renderToFile` is left out: edge runtimes have no filesystem). The `not-found` call is also served on its own as JSON. In another terminal:
 
 ```bash
 curl -i http://localhost:8787/errors/not-found
