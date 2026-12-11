@@ -90,6 +90,9 @@ export class PoliPage {
 	readonly #onRetry?: (e: RetryEvent) => void;
 	readonly #onError?: (err: PoliPageError) => void;
 
+	/**
+	 * @param options - The API key and the optional base URL, retry, timeout and hook settings.
+	 */
 	constructor(options: PoliPageOptions) {
 		if (!options.apiKey) {
 			throw new PoliPageError('apiKey is required', 'invalid_options');

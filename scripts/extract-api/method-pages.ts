@@ -142,7 +142,7 @@ function renderMethodPage(target: MethodTarget, refl: TdNode, example: string): 
   const description = firstSentence(summary) || `${target.displayName} method.`;
 
   const signature = renderSignature(target.displayName, sig);
-  const parameters = (sig?.parameters ?? []).map(renderParamRow);
+  const parameters = (sig?.parameters ?? []).map((p) => renderParamRow(target.displayName, p));
 
   const parametersBlock = parameters.length === 0
     ? ''
@@ -186,12 +186,19 @@ ${example.trimEnd()}
 `;
 }
 
-function renderParamRow(p: TdParameter): { name: string; type: string; required: boolean; description: string } {
+function renderParamRow(
+  method: string,
+  p: TdParameter,
+): { name: string; type: string; required: boolean; description: string } {
+  const description = summaryText(p.comment);
+  if (!description) {
+    throw new Error(`extractor: ${method} parameter "${p.name}" has no description: add a TSDoc @param`);
+  }
   return {
     name: p.name,
     type: renderTdType(p.type),
     required: !p.flags?.isOptional,
-    description: summaryText(p.comment) || '(no description)',
+    description,
   };
 }
 
