@@ -49,6 +49,7 @@ export default defineConfig({
       ),
     ),
     // After starlight(), so Starlight uses this mdx() instead of its own.
-    mdx({ optimize: true, remarkPlugins: lint }),
+    // Astro 6 no longer turns GFM on for a standalone mdx(): without `gfm: true`, tables print as raw text.
+    mdx({ optimize: true, gfm: true, remarkPlugins: lint }),
   ],
 });
