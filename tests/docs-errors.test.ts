@@ -21,7 +21,8 @@ const { errorAnchor, renderErrorTable } = await load<{
 	errorAnchor: (code: string) => string;
 	renderErrorTable: (rows: ErrorRow[], linkTo?: string) => string;
 }>('error-table.ts');
-const { buildErrorsPage, errorDescription } = await load<{
+const { ALL_ROWS, buildErrorsPage, errorDescription } = await load<{
+	ALL_ROWS: ErrorRow[];
 	buildErrorsPage: () => string;
 	errorDescription: (code: string) => string;
 }>('errors-page.ts');
@@ -35,6 +36,11 @@ describe('reference docs: error rows', () => {
 			const when = errorDescription('DOCUMENT_NOT_FOUND');
 			expect(when).toBe('404: no stored document matches the supplied id. Not retryable.');
 			expect(buildErrorsPage()).toContain('no stored document matches the supplied id.');
+		});
+
+		it('leaves every description with paired backticks, so none is read as a code span by accident', () => {
+			const unpaired = ALL_ROWS.filter((r) => (r.when.match(/`/g) ?? []).length % 2 !== 0).map((r) => r.code);
+			expect(unpaired).toEqual([]);
 		});
 
 		it('fails naming a code the errors page does not list', () => {
