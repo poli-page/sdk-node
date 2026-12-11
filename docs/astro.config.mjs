@@ -40,14 +40,12 @@ export default defineConfig({
   integrations: [
     starlight(
       withTheme(
-        {
-          ...polipagePreset({
-            language: 'node',
-            repo: 'poli-page/sdk-node',
-            package: { kind: 'npm', name: '@poli-page/sdk' },
-            minRuntime: '20.18',
-          }),
-        },
+        polipagePreset({
+          language: 'node',
+          repo: 'poli-page/sdk-node',
+          package: { kind: 'npm', name: '@poli-page/sdk' },
+          minRuntime: '20.18',
+        }),
       ),
     ),
     // After starlight(), so Starlight uses this mdx() instead of its own.
