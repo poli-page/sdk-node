@@ -1,0 +1,109 @@
+{
+  "framework": "Node.js (edge)",
+  "package": "@poli-page/sdk",
+  "version": "0.19.0",
+  "docs": "https://poli-page.github.io/sdk-node/",
+  "calls": [
+    {
+      "id": "render-pdf",
+      "group": "Render",
+      "label": "Render a PDF",
+      "call": "render.pdf()",
+      "method": "GET",
+      "route": "/render/pdf",
+      "fields": [
+        "project",
+        "template",
+        "name"
+      ],
+      "code": "return pdfResponse(await client.render.pdf(demoInput(searchParams)));"
+    },
+    {
+      "id": "render-stream",
+      "group": "Render",
+      "label": "Stream a PDF",
+      "call": "render.pdfStream()",
+      "method": "GET",
+      "route": "/render/stream",
+      "fields": [
+        "project",
+        "template",
+        "name"
+      ],
+      "code": "return pdfResponse(await client.render.pdfStream(demoInput(searchParams)));"
+    },
+    {
+      "id": "documents-store",
+      "group": "Documents",
+      "label": "Store a document",
+      "call": "render.document()",
+      "method": "POST",
+      "route": "/documents",
+      "fields": [
+        "project",
+        "template",
+        "name"
+      ],
+      "code": "return Response.json(await client.render.document(demoInput(searchParams)));",
+      "storesDocument": true
+    },
+    {
+      "id": "documents-get",
+      "group": "Documents",
+      "label": "Get a document",
+      "call": "documents.get()",
+      "method": "GET",
+      "route": "/documents/{id}",
+      "fields": [],
+      "code": "return Response.json(await client.documents.get(id));",
+      "needsDocument": true
+    },
+    {
+      "id": "documents-preview",
+      "group": "Documents",
+      "label": "Preview a document",
+      "call": "documents.preview()",
+      "method": "GET",
+      "route": "/documents/{id}/preview",
+      "fields": [],
+      "code": "return Response.json(await client.documents.preview(id));",
+      "needsDocument": true
+    },
+    {
+      "id": "documents-thumbnails",
+      "group": "Documents",
+      "label": "Thumbnails of a document",
+      "call": "documents.thumbnails()",
+      "method": "GET",
+      "route": "/documents/{id}/thumbnails",
+      "fields": [
+        "width",
+        "format"
+      ],
+      "code": "return Response.json(await client.documents.thumbnails(id, thumbnailOptions(searchParams)));",
+      "needsDocument": true
+    },
+    {
+      "id": "documents-delete",
+      "group": "Documents",
+      "label": "Delete a document",
+      "call": "documents.delete()",
+      "method": "DELETE",
+      "route": "/documents/{id}",
+      "fields": [],
+      "code": "await client.documents.delete(id);",
+      "needsDocument": true,
+      "deletesDocument": true
+    },
+    {
+      "id": "errors-not-found",
+      "group": "Errors",
+      "label": "Template not found",
+      "call": "render.pdf()",
+      "method": "GET",
+      "route": "/errors/not-found",
+      "fields": [],
+      "code": "return client.render.pdf({\n  project: 'getting-started',\n  template: 'does-not-exist',\n  data: {}\n});"
+    }
+  ]
+}

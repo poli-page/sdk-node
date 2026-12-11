@@ -8,7 +8,11 @@
  */
 
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import worker from './worker.mjs';
 
@@ -33,7 +37,27 @@ const DESCRIPTOR = {
 };
 const NOT_FOUND = { code: 'TEMPLATE_NOT_FOUND', message: 'Template does-not-exist not found' };
 
-const env = { POLI_PAGE_API_KEY: 'pp_test', POLI_PAGE_BASE_URL: API, DEMO_ROUTES: '1' };
+const PUBLIC = fileURLToPath(new URL('./public', import.meta.url));
+const manifest = JSON.parse(readFileSync(`${PUBLIC}/demo-manifest.json`, 'utf8'));
+
+/** Whitespace-normalized, so a manifest `code` may be indented differently from the source. */
+const normalize = (text) => text.replace(/\s+/g, ' ').trim();
+
+/** Stands in for Wrangler's `[assets]` binding: serves `public/` from disk. */
+const ASSETS = {
+	async fetch(request) {
+		const { pathname } = new URL(request.url);
+		try {
+			const body = await readFile(`${PUBLIC}${pathname}`);
+			const type = pathname.endsWith('.json') ? 'application/json' : 'text/html; charset=utf-8';
+			return new Response(body, { headers: { 'content-type': type } });
+		} catch {
+			return new Response('not found', { status: 404 });
+		}
+	},
+};
+
+const env = { POLI_PAGE_API_KEY: 'pp_test', POLI_PAGE_BASE_URL: API, DEMO_ROUTES: '1', ASSETS };
 const realFetch = globalThis.fetch;
 let calls;
 
@@ -212,11 +236,83 @@ describe('GET /errors/not-found', () => {
 	});
 });
 
-describe('GET /', () => {
-	it('keeps answering the HTML report', async () => {
+describe('the demo page', () => {
+	it('GET / answers the kit page', async () => {
 		const res = await call('/');
 		assert.equal(res.status, 200);
 		assert.match(res.headers.get('content-type'), /^text\/html/);
-		assert.match(await res.text(), /Cloudflare Workers demo/);
+		assert.equal(await res.text(), await readFile(`${PUBLIC}/poli-demo/index.html`, 'utf8'));
 	});
+
+	it('GET /demo-manifest.json answers the manifest', async () => {
+		const res = await call('/demo-manifest.json');
+		assert.equal(res.status, 200);
+		assert.match(res.headers.get('content-type'), /^application\/json/);
+		assert.deepEqual(await res.json(), manifest);
+	});
+
+	it('answers / and the manifest without DEMO_ROUTES', async () => {
+		for (const path of ['/', '/demo-manifest.json']) {
+			const res = await worker.fetch(new Request(`https://demo.test${path}`), { ...env, DEMO_ROUTES: undefined });
+			assert.equal(res.status, 200);
+		}
+	});
+});
+
+describe('the manifest', () => {
+	const workerSource = normalize(readFileSync(new URL('./worker.mjs', import.meta.url), 'utf8'));
+
+	it('names the framework and the pinned package', () => {
+		assert.equal(manifest.framework, 'Node.js (edge)');
+		assert.equal(manifest.package, '@poli-page/sdk');
+		assert.equal(manifest.docs, 'https://poli-page.github.io/sdk-node/');
+	});
+
+	it('pins the version of the package the demo depends on', () => {
+		const sdk = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));
+		assert.equal(manifest.version, sdk.version);
+	});
+
+	it('lists one call per route of the app', () => {
+		assert.deepEqual(
+			manifest.calls.map((c) => `${c.group}: ${c.method} ${c.route}`),
+			[
+				'Render: GET /render/pdf',
+				'Render: GET /render/stream',
+				'Documents: POST /documents',
+				'Documents: GET /documents/{id}',
+				'Documents: GET /documents/{id}/preview',
+				'Documents: GET /documents/{id}/thumbnails',
+				'Documents: DELETE /documents/{id}',
+				'Errors: GET /errors/not-found',
+			],
+		);
+	});
+
+	it('marks the calls that store, need and delete a document', () => {
+		const flags = Object.fromEntries(manifest.calls.map((c) => [c.id, [c.storesDocument, c.needsDocument, c.deletesDocument]]));
+		assert.deepEqual(flags['documents-store'], [true, undefined, undefined]);
+		assert.deepEqual(flags['documents-delete'], [undefined, true, true]);
+		assert.deepEqual(
+			manifest.calls.filter((c) => c.needsDocument).map((c) => c.id),
+			['documents-get', 'documents-preview', 'documents-thumbnails', 'documents-delete'],
+		);
+	});
+
+	for (const { id, code } of manifest.calls) {
+		it(`shows the ${id} code verbatim from worker.mjs`, () => {
+			assert.ok(workerSource.includes(normalize(code)), `not found in worker.mjs: ${code}`);
+		});
+	}
+});
+
+describe('the vendored poli-demo kit', () => {
+	const stamp = JSON.parse(readFileSync(`${PUBLIC}/poli-demo/STAMP.json`, 'utf8'));
+
+	for (const [file, sha256] of Object.entries(stamp.files)) {
+		it(`${file} matches STAMP.json`, () => {
+			const actual = createHash('sha256').update(readFileSync(`${PUBLIC}/poli-demo/${file}`)).digest('hex');
+			assert.equal(actual, sha256);
+		});
+	}
 });

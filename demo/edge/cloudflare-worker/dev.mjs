@@ -11,7 +11,7 @@
  *      (`--var POLI_PAGE_API_KEY:$key`) so the Worker sees it as
  *      `env.POLI_PAGE_API_KEY` without us having to drop a `.dev.vars`
  *      file alongside the Worker.
- *   3. Wait for the Worker port to come up, then auto-open the report URL
+ *   3. Wait for the Worker port to come up, then auto-open the demo page
  *      in the user's default browser.
  *   4. Forward Ctrl-C to wrangler so quitting cleans up properly.
  *
