@@ -78,7 +78,8 @@ async function routeDemo(client, method, url) {
 			return pdfResponse(await client.render.pdfStream(demoInput(searchParams)));
 		}
 		if (method === 'POST' && pathname === '/documents') {
-			return Response.json(await client.render.document(demoInput(searchParams)));
+			const document = await client.render.document(demoInput(searchParams));
+			return Response.json({ id: document.documentId, ...document });
 		}
 		if (method === 'GET' && documentRoute && !sub) return Response.json(await client.documents.get(id));
 		if (method === 'GET' && sub === '/preview') return Response.json(await client.documents.preview(id));

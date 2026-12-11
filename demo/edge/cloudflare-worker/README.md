@@ -12,7 +12,7 @@ One route per SDK call, for the demo page to call:
 |---|---|---|
 | `GET /render/pdf` | `render.pdf()` | `application/pdf` |
 | `GET /render/stream` | `render.pdfStream()` | `application/pdf` |
-| `POST /documents` | `render.document()` | descriptor, JSON |
+| `POST /documents` | `render.document()` | descriptor plus `id` (its `documentId`, the field the page reads), JSON |
 | `GET /documents/{id}` | `documents.get(id)` | descriptor, JSON |
 | `GET /documents/{id}/preview` | `documents.preview(id)` | `{ html, pageCount }`, JSON |
 | `GET /documents/{id}/thumbnails?width=&format=` | `documents.thumbnails(id, { width, format })` | thumbnails, JSON |

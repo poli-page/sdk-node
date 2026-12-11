@@ -44,7 +44,7 @@
         "template",
         "name"
       ],
-      "code": "return Response.json(await client.render.document(demoInput(searchParams)));",
+      "code": "const document = await client.render.document(demoInput(searchParams)); return Response.json({ id: document.documentId, ...document });",
       "storesDocument": true
     },
     {

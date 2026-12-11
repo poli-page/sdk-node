@@ -143,10 +143,10 @@ describe('render routes', () => {
 		assert.deepEqual(new Uint8Array(await res.arrayBuffer()), PDF_BYTES);
 	});
 
-	it('POST /documents answers the descriptor as JSON', async () => {
+	it('POST /documents answers the descriptor as JSON, with the `id` the demo page reads', async () => {
 		const res = await call('/documents', 'POST');
 		assert.match(res.headers.get('content-type'), /^application\/json/);
-		assert.deepEqual(await res.json(), DESCRIPTOR);
+		assert.deepEqual(await res.json(), { id: DESCRIPTOR.documentId, ...DESCRIPTOR });
 	});
 });
 

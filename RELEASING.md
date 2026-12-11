@@ -14,7 +14,9 @@ whose major.minor differs from the contract version pinned in
 
 ## Steps
 
-1. On a branch, set the version in `package.json` and `package-lock.json`, move
+1. On a branch, set the version in `package.json`, `package-lock.json` and
+   `demo/edge/cloudflare-worker/public/demo-manifest.json` (a test fails when
+   the manifest differs from `package.json`), move
    the `[Unreleased]` entries of `CHANGELOG.md` under `## [X.Y.Z] - <date>`,
    and merge it to `main` through a pull request.
 2. Tag the merge commit `vX.Y.Z` and push the tag. The Release workflow
