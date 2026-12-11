@@ -1,39 +1,6 @@
 ---
 title: Poli Page Node.js SDK
 description: Render polished PDFs from HTML templates using the Poli Page Node.js SDK.
-template: splash
 ---
 
-import RepoHome from '@preset/theme/RepoHome.astro';
-
-<RepoHome
-  crumb="Node.js SDK"
-  title="Poli Page for Node.js"
-  lead="Render polished PDFs from HTML templates."
-  actions={[
-    { text: 'Quick start', href: '/sdk-node/getting-started/quick-start/' },
-    { text: 'API reference', href: '/sdk-node/reference/client/' },
-  ]}
-  facts={[
-    { label: 'Package', value: '@poli-page/sdk' },
-    { label: 'Node.js', value: '20.18 or later' },
-    { label: 'Version' },
-  ]}
-  cards={[
-    {
-      title: 'Quick start',
-      description: 'First successful render in under 30 seconds.',
-      href: '/sdk-node/getting-started/quick-start/',
-    },
-    {
-      title: 'Concepts',
-      description: 'Auth, render modes, output handling, configuration.',
-      href: '/sdk-node/concepts/authentication/',
-    },
-    {
-      title: 'API reference',
-      description: 'Every public type and method, generated from source.',
-      href: '/sdk-node/reference/client/',
-    },
-  ]}
-/>
+{/* Never rendered: `/` redirects to the Install page (`redirects` in astro.config.mjs). The vendored page-set lint still lists `index.mdx` as a required page, so an empty one stays until the next preset copy drops that rule. */}

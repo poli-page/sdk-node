@@ -27,6 +27,8 @@ const lint = [enforcePageShape, canonicalSlugs];
 export default defineConfig({
   site: 'https://poli-page.github.io',
   base: '/sdk-node',
+  // The site has no home page: `/` opens on Install (a static build writes a meta-refresh index.html).
+  redirects: { '/': '/sdk-node/getting-started/install/' },
   vite: {
     resolve: {
       alias: { '@preset': presetRoot },
@@ -38,16 +40,12 @@ export default defineConfig({
   integrations: [
     starlight(
       withTheme(
-        {
-          ...polipagePreset({
-            language: 'node',
-            repo: 'poli-page/sdk-node',
-            package: { kind: 'npm', name: '@poli-page/sdk' },
-            minRuntime: '20.18',
-          }),
-          // The home renders its own <h1> (RepoHome): see src/components/PageTitle.astro.
-          components: { PageTitle: './src/components/PageTitle.astro' },
-        },
+        polipagePreset({
+          language: 'node',
+          repo: 'poli-page/sdk-node',
+          package: { kind: 'npm', name: '@poli-page/sdk' },
+          minRuntime: '20.18',
+        }),
       ),
     ),
     // After starlight(), so Starlight uses this mdx() instead of its own.
