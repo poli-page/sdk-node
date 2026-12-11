@@ -1,3 +1,5 @@
+import { renderErrorTable } from './error-table.js';
+
 // All known error codes raised by the SDK or returned by the API, as defined
 // in src/error.ts. The reference page lists every code; the production/errors
 // narrative explains the common ones.
@@ -67,42 +69,54 @@ const API_SERVER = [
   { code: 'PROOF_SIGNING_UNAVAILABLE', when: '503: `documents.proof` could not sign the proof for now. Retryable.' },
 ];
 
+const ALL_ROWS = [
+  ...SDK_INTERNAL, ...API_AUTH, ...API_ORGANIZATION, ...API_NOT_FOUND, ...API_VALIDATION, ...API_RATE, ...API_SERVER,
+];
+
+// The description of a code, as the errors page prints it. Throws on a code the
+// page does not list, so a method page cannot name a code without a description.
+export function errorDescription(code: string): string {
+  const row = ALL_ROWS.find((r) => r.code === code);
+  if (!row) {
+    throw new Error(`extractor: error code "${code}" has no description on the errors page: add it to errors-page.ts`);
+  }
+  return row.when;
+}
+
 export function buildErrorsPage(): string {
   return `---
 title: Errors
 description: All error codes raised by PoliPageError, grouped by source.
 ---
 
-import ErrorTable from '@preset/components/ErrorTable.astro';
-
 Every failure thrown by the SDK is an instance of \`PoliPageError\` with a \`code\`. SDK-internal codes are lowercase, except \`DOWNLOAD_FAILED\`; codes from the API are uppercase. Each API code is listed with its HTTP status and whether the SDK retries it. The API may add codes: the SDK passes an unknown code through verbatim.
 
 ## SDK-internal
 
-<ErrorTable errors={${JSON.stringify(SDK_INTERNAL)}} />
+${renderErrorTable(SDK_INTERNAL)}
 
 ## Authentication
 
-<ErrorTable errors={${JSON.stringify(API_AUTH)}} />
+${renderErrorTable(API_AUTH)}
 
 ## Organization and access
 
-<ErrorTable errors={${JSON.stringify(API_ORGANIZATION)}} />
+${renderErrorTable(API_ORGANIZATION)}
 
 ## Not found
 
-<ErrorTable errors={${JSON.stringify(API_NOT_FOUND)}} />
+${renderErrorTable(API_NOT_FOUND)}
 
 ## Validation
 
-<ErrorTable errors={${JSON.stringify(API_VALIDATION)}} />
+${renderErrorTable(API_VALIDATION)}
 
 ## Rate and quota
 
-<ErrorTable errors={${JSON.stringify(API_RATE)}} />
+${renderErrorTable(API_RATE)}
 
 ## Server
 
-<ErrorTable errors={${JSON.stringify(API_SERVER)}} />
+${renderErrorTable(API_SERVER)}
 `;
 }
