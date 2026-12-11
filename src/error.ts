@@ -111,6 +111,10 @@ export class PoliPageError extends Error {
 	readonly requestId?: string;
 
 	/**
+	 * @param message - Human-readable description of what went wrong.
+	 * @param code - The error code, one of `PoliPageErrorCode`.
+	 * @param status - The HTTP status of the response, when the error came from one.
+	 * @param requestId - The `x-request-id` of the failed request, to quote to support.
 	 * @param options - `cause`: the underlying error (for example the `fetch` failure behind a
 	 *   `network_error`), kept for debugging; the message stays the documented one.
 	 */

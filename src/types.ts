@@ -119,6 +119,7 @@ export interface DocumentDescriptor extends RawDocumentDescriptor {
 	 * the storage `status`) or network failures, and `code: 'aborted'` when
 	 * `signal` aborts the request. Never retried.
 	 *
+	 * @param options - Request options, such as an `AbortSignal` to cancel the download.
 	 * @example
 	 * ```ts
 	 * const pdf = await doc.downloadPdf();
@@ -327,6 +328,8 @@ export interface RenderNamespace {
 	 *   data: { invoiceNumber: 'INV-001' },
 	 * });
 	 * ```
+	 *
+	 * @param input - What to render: the project, the template, its data and the render options.
 	 */
 	pdf(input: RenderInput): Promise<Uint8Array>;
 
@@ -340,6 +343,8 @@ export interface RenderNamespace {
 	 * });
 	 * return new Response(stream, { headers: { 'content-type': 'application/pdf' } });
 	 * ```
+	 *
+	 * @param input - What to render: the project, the template, its data and the render options.
 	 */
 	pdfStream(input: RenderInput): Promise<ReadableStream<Uint8Array>>;
 
@@ -361,6 +366,8 @@ export interface RenderNamespace {
 	 * });
 	 * await db.invoices.update({ id: 'INV-001' }, { documentId: doc.documentId });
 	 * ```
+	 *
+	 * @param input - What to render: the project, the template, its data and the render options.
 	 */
 	document(input: RenderInput): Promise<DocumentDescriptor>;
 }
@@ -381,6 +388,9 @@ export interface DocumentsNamespace {
 	 * // Or with cancellation:
 	 * const doc = await client.documents.get('doc_abc123', { signal: AbortSignal.timeout(5_000) });
 	 * ```
+	 *
+	 * @param id - The id of the stored document.
+	 * @param options - Request options, such as an `AbortSignal` to cancel the call.
 	 */
 	get(id: string, options?: DocumentsRequestOptions): Promise<DocumentDescriptor>;
 
@@ -392,6 +402,9 @@ export interface DocumentsNamespace {
 	 * ```ts
 	 * const { html, pageCount } = await client.documents.preview('doc_abc123');
 	 * ```
+	 *
+	 * @param id - The id of the stored document.
+	 * @param options - Request options, such as an `AbortSignal` to cancel the call.
 	 */
 	preview(id: string, options?: DocumentsRequestOptions): Promise<DocumentPreviewResult>;
 
@@ -407,6 +420,10 @@ export interface DocumentsNamespace {
 	 *   format: 'webp',
 	 * });
 	 * ```
+	 *
+	 * @param id - The id of the stored document.
+	 * @param options - Thumbnail width, format, quality and pages; an unset field takes the API's default.
+	 * @param requestOptions - Request options, such as an `AbortSignal` to cancel the call.
 	 */
 	thumbnails(
 		id: string,
@@ -423,6 +440,9 @@ export interface DocumentsNamespace {
 	 * ```ts
 	 * await client.documents.delete('doc_abc123');
 	 * ```
+	 *
+	 * @param id - The id of the stored document.
+	 * @param options - Request options, such as an `AbortSignal` to cancel the call.
 	 */
 	delete(id: string, options?: DocumentsRequestOptions): Promise<void>;
 
@@ -441,6 +461,9 @@ export interface DocumentsNamespace {
 	 * const { proof, jws } = await client.documents.proof('doc_abc123');
 	 * console.log(proof.hashes.pdfSha256, proof.document.state);
 	 * ```
+	 *
+	 * @param id - The id of the stored document.
+	 * @param options - Request options, such as an `AbortSignal` to cancel the call.
 	 */
 	proof(id: string, options?: DocumentsRequestOptions): Promise<DocumentProofResult>;
 
@@ -456,6 +479,9 @@ export interface DocumentsNamespace {
 	 * const { matches } = await client.documents.verify(sha256);
 	 * if (matches.length === 0) console.log('Not a Poli Page document');
 	 * ```
+	 *
+	 * @param sha256 - The SHA-256 of the PDF, as 64 lowercase hex characters.
+	 * @param options - Request options, such as an `AbortSignal` to cancel the call.
 	 */
 	verify(sha256: string, options?: DocumentsRequestOptions): Promise<VerifyResult>;
 
@@ -469,6 +495,9 @@ export interface DocumentsNamespace {
 	 * ```ts
 	 * const { matches } = await client.documents.verifyBytes(pdfBytes);
 	 * ```
+	 *
+	 * @param bytes - The PDF bytes to hash locally.
+	 * @param options - Request options, such as an `AbortSignal` to cancel the call.
 	 */
 	verifyBytes(
 		bytes: Uint8Array | ArrayBuffer,

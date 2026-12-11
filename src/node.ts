@@ -205,6 +205,10 @@ async function writeAll(file: FileHandle, chunk: Uint8Array): Promise<void> {
  *   './invoices/INV-001.pdf',
  * );
  * ```
+ *
+ * @param client - The client that renders the PDF.
+ * @param input - What to render: the project, the template, its data and the render options.
+ * @param outputPath - Where to write the PDF; missing parent directories are created.
  */
 export async function renderToFile(
 	client: PoliPage,
@@ -283,6 +287,10 @@ export async function renderToFile(
  * const { matches } = await verifyFile(client, './invoices/INV-001.pdf');
  * if (matches.length === 0) console.log('Not a Poli Page document');
  * ```
+ *
+ * @param client - The client that looks the hash up.
+ * @param path - The path of the PDF file to hash.
+ * @param options - Request options, such as an `AbortSignal` to cancel the call.
  */
 export async function verifyFile(
 	client: PoliPage,
