@@ -119,6 +119,7 @@ export interface DocumentDescriptor extends RawDocumentDescriptor {
 	 * the storage `status`) or network failures, and `code: 'aborted'` when
 	 * `signal` aborts the request. Never retried.
 	 *
+	 * @param options - Request options, such as an `AbortSignal` to cancel the download.
 	 * @example
 	 * ```ts
 	 * const pdf = await doc.downloadPdf();
