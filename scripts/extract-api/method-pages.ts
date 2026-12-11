@@ -10,6 +10,8 @@ import {
   type TdParameter,
   type TdSignature,
 } from './types-internal.js';
+import { errorDescription } from './errors-page.js';
+import { renderErrorTable } from './error-table.js';
 
 interface MethodTarget {
   readonly slug: string;
@@ -153,9 +155,10 @@ function renderMethodPage(target: MethodTarget, refl: TdNode, example: string): 
 
   const errorsBlock = target.errorCodes.length === 0
     ? ''
-    : `\n## Errors\n\n<ErrorTable errors={${JSON.stringify(
-        target.errorCodes.map((code) => ({ code, when: 'See the [errors reference](../../errors/) for the full description.' })),
-      )}} />\n`;
+    : `\n## Errors\n\n${renderErrorTable(
+        target.errorCodes.map((code) => ({ code, when: errorDescription(code) })),
+        '../../errors/',
+      )}\n`;
 
   const descLine = escapeFrontmatter(description);
 
@@ -168,7 +171,6 @@ sidebar:
 
 import MethodSignature from '@preset/components/MethodSignature.astro';
 import ParamsTable from '@preset/components/ParamsTable.astro';
-import ErrorTable from '@preset/components/ErrorTable.astro';
 
 <MethodSignature lang="ts" code={\`${signature}\`} />
 

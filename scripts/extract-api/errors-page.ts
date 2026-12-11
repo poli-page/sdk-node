@@ -1,3 +1,5 @@
+import { renderErrorTable } from './error-table.js';
+
 // All known error codes raised by the SDK or returned by the API, as defined
 // in src/error.ts. The reference page lists every code; the production/errors
 // narrative explains the common ones.
@@ -21,10 +23,10 @@ const API_ORGANIZATION = [
   { code: 'ORGANIZATION_PAYMENT_GRACE', when: '403: the organization is in payment grace: read-only, writes are refused. Not retryable.' },
   { code: 'ORGANIZATION_CANCELLED',     when: '403: the organization has been cancelled: read-only until purge. Not retryable.' },
   { code: 'ORGANIZATION_PURGED',        when: '410: the organization has been purged. Not retryable.' },
-  { code: 'ORGANIZATION_MIGRATING',     when: '503: the organization`s storage is being migrated. Retryable.' },
-  { code: 'FORBIDDEN',                  when: '403: a document of another organization, or of another environment than the key`s. Not retryable.' },
+  { code: 'ORGANIZATION_MIGRATING',     when: '503: the organization\'s storage is being migrated. Retryable.' },
+  { code: 'FORBIDDEN',                  when: '403: a document of another organization, or of another environment than the key\'s. Not retryable.' },
   { code: 'PROJECT_OUT_OF_SCOPE',       when: '403: the key is restricted to other projects than the one rendered. Not retryable.' },
-  { code: 'PROJECT_ROLE_REQUIRED',      when: '403: the principal`s role on a restricted project is too low. Not retryable.' },
+  { code: 'PROJECT_ROLE_REQUIRED',      when: '403: the principal\'s role on a restricted project is too low. Not retryable.' },
   { code: 'PROJECT_ACCESS_REQUIRES_PRO', when: '403: project-level access needs the Pro plan or above. Not retryable.' },
   { code: 'ENVIRONMENT_PROTECTED',      when: '403: `documents.delete` in a protected environment without the owner or admin role. Not retryable.' },
   { code: 'THUMBNAILS_NOT_AVAILABLE',   when: '403: `documents.thumbnails` on the Free tier. Not retryable.' },
@@ -33,8 +35,8 @@ const API_ORGANIZATION = [
 const API_NOT_FOUND = [
   { code: 'NOT_FOUND',                  when: '404: generic not found, e.g. a removed route. Not retryable.' },
   { code: 'PROJECT_NOT_FOUND',          when: '404: no project with this slug in the organization. Not retryable.' },
-  { code: 'PROJECT_NOT_IN_ENVIRONMENT', when: '404: the project was never published in the key`s environment, or was removed from it. Not retryable.' },
-  { code: 'TEMPLATE_NOT_FOUND',         when: '404: the template is absent from the environment`s published copy of the project. Not retryable.' },
+  { code: 'PROJECT_NOT_IN_ENVIRONMENT', when: '404: the project was never published in the key\'s environment, or was removed from it. Not retryable.' },
+  { code: 'TEMPLATE_NOT_FOUND',         when: '404: the template is absent from the environment\'s published copy of the project. Not retryable.' },
   { code: 'DOCUMENT_NOT_FOUND',         when: '404: no stored document matches the supplied id. Not retryable.' },
   { code: 'DOCUMENT_GONE',              when: '410: the document was deleted, or is a sandbox document older than 30 days. Not retryable.' },
   { code: 'PROOF_NOT_AVAILABLE',        when: '404: `documents.proof` on a document with no recorded hash. Not retryable.' },
@@ -45,7 +47,7 @@ const API_VALIDATION = [
   { code: 'MISSING_DATA',                  when: '400: the request body lacks the required `data` field. Not retryable.' },
   { code: 'MISSING_TEMPLATE_SLUG',         when: '400: the template slug is missing. Not retryable.' },
   { code: 'PROJECT_REQUIRED_FOR_DOCUMENT', when: '400: a render without `project`. Not retryable.' },
-  { code: 'ENVIRONMENT_MISMATCH',          when: '400: the request named another environment than the key`s. The SDK never sends one. Not retryable.' },
+  { code: 'ENVIRONMENT_MISMATCH',          when: '400: the request named another environment than the key\'s. The SDK never sends one. Not retryable.' },
   { code: 'TEMPLATE_ERROR',                when: '400: the engine rejected the template or its data. Not retryable.' },
   { code: 'TEMPLATE_UNSAFE',               when: '400: the template, a partial or an SVG asset holds an injection attempt; `detail` names it. Not retryable.' },
   { code: 'EMPTY_DOCUMENT',                when: '400: the render produced zero pages. Not retryable.' },
@@ -61,11 +63,25 @@ const API_RATE = [
 
 const API_SERVER = [
   { code: 'INTERNAL_ERROR',        when: '500: unexpected server error, or a response body that is not JSON. Retryable.' },
-  { code: 'STORAGE_ACCESS_DENIED', when: '502: the organization`s own storage bucket refuses access. Not retryable: restore the bucket role, then call again.' },
+  { code: 'STORAGE_ACCESS_DENIED', when: '502: the organization\'s own storage bucket refuses access. Not retryable: restore the bucket role, then call again.' },
   { code: 'PUBLISH_IN_PROGRESS',   when: '503: the project is being published into this environment; honours `Retry-After`. Retryable.' },
-  { code: 'RENDER_TIMEOUT',        when: '504: the engine`s time budget expired. Retryable.' },
+  { code: 'RENDER_TIMEOUT',        when: '504: the engine\'s time budget expired. Retryable.' },
   { code: 'PROOF_SIGNING_UNAVAILABLE', when: '503: `documents.proof` could not sign the proof for now. Retryable.' },
 ];
+
+export const ALL_ROWS = [
+  ...SDK_INTERNAL, ...API_AUTH, ...API_ORGANIZATION, ...API_NOT_FOUND, ...API_VALIDATION, ...API_RATE, ...API_SERVER,
+];
+
+// The description of a code, as the errors page prints it. Throws on a code the
+// page does not list, so a method page cannot name a code without a description.
+export function errorDescription(code: string): string {
+  const row = ALL_ROWS.find((r) => r.code === code);
+  if (!row) {
+    throw new Error(`extractor: error code "${code}" has no description on the errors page: add it to errors-page.ts`);
+  }
+  return row.when;
+}
 
 export function buildErrorsPage(): string {
   return `---
@@ -73,36 +89,34 @@ title: Errors
 description: All error codes raised by PoliPageError, grouped by source.
 ---
 
-import ErrorTable from '@preset/components/ErrorTable.astro';
-
 Every failure thrown by the SDK is an instance of \`PoliPageError\` with a \`code\`. SDK-internal codes are lowercase, except \`DOWNLOAD_FAILED\`; codes from the API are uppercase. Each API code is listed with its HTTP status and whether the SDK retries it. The API may add codes: the SDK passes an unknown code through verbatim.
 
 ## SDK-internal
 
-<ErrorTable errors={${JSON.stringify(SDK_INTERNAL)}} />
+${renderErrorTable(SDK_INTERNAL)}
 
 ## Authentication
 
-<ErrorTable errors={${JSON.stringify(API_AUTH)}} />
+${renderErrorTable(API_AUTH)}
 
 ## Organization and access
 
-<ErrorTable errors={${JSON.stringify(API_ORGANIZATION)}} />
+${renderErrorTable(API_ORGANIZATION)}
 
 ## Not found
 
-<ErrorTable errors={${JSON.stringify(API_NOT_FOUND)}} />
+${renderErrorTable(API_NOT_FOUND)}
 
 ## Validation
 
-<ErrorTable errors={${JSON.stringify(API_VALIDATION)}} />
+${renderErrorTable(API_VALIDATION)}
 
 ## Rate and quota
 
-<ErrorTable errors={${JSON.stringify(API_RATE)}} />
+${renderErrorTable(API_RATE)}
 
 ## Server
 
-<ErrorTable errors={${JSON.stringify(API_SERVER)}} />
+${renderErrorTable(API_SERVER)}
 `;
 }
