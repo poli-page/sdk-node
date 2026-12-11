@@ -20,14 +20,14 @@ interface Reflection {
 }
 
 const REPO_ROOT = resolve(__dirname, '..');
-const KIND = { Interface: 256, Class: 128, Function: 64, Method: 2048 } as const;
+const KIND = { Project: 1, Function: 64, Constructor: 512, Method: 2048 } as const;
 
 // Every (method or function, parameter) pair with no description.
 function undescribed(node: Reflection, path: string[] = []): string[] {
 	const here = [...path, node.name];
 	const missing: string[] = [];
 	const isCallable =
-		node.kind === KIND.Function || node.kind === KIND.Method;
+		node.kind === KIND.Function || node.kind === KIND.Method || node.kind === KIND.Constructor;
 	if (isCallable) {
 		for (const sig of node.signatures ?? []) {
 			for (const p of sig.parameters ?? []) {
@@ -37,7 +37,7 @@ function undescribed(node: Reflection, path: string[] = []): string[] {
 		}
 	}
 	for (const child of node.children ?? []) {
-		missing.push(...undescribed(child, node.kind === 1 ? path : here));
+		missing.push(...undescribed(child, node.kind === KIND.Project ? path : here));
 	}
 	return missing;
 }
@@ -49,7 +49,9 @@ describe('reference docs: method parameters', () => {
 	beforeAll(() => {
 		outDir = mkdtempSync(join(tmpdir(), 'typedoc-'));
 		const json = join(outDir, 'typedoc.json');
-		execFileSync('npx', ['typedoc', '--json', json], { cwd: REPO_ROOT, stdio: 'pipe' });
+		// TypeDoc's own bin run by the current Node: no shell, so it works on Windows too.
+		const typedocBin = join(REPO_ROOT, 'node_modules', 'typedoc', 'bin', 'typedoc');
+		execFileSync(process.execPath, [typedocBin, '--json', json], { cwd: REPO_ROOT, stdio: 'pipe' });
 		td = JSON.parse(readFileSync(json, 'utf8')) as Reflection;
 	}, 120_000);
 
