@@ -100,6 +100,23 @@ describe('API error code propagation', () => {
 		await expectCode({ status, code, invoke: render });
 	});
 
+	it.each([
+		[400, 'PROJECT_TOO_LARGE'],
+		[404, 'UPLOAD_NOT_FOUND'],
+		[409, 'UPLOAD_CHECKSUM_MISMATCH'],
+		[409, 'UPLOAD_FILE_MISSING'],
+	])('surfaces %i %s after a single attempt, whatever maxRetries', async (status, code) => {
+		let attempts = 0;
+		setMockHandler((_req, res) => {
+			attempts++;
+			res.writeHead(status, { 'Content-Type': 'application/json' });
+			res.end(JSON.stringify({ error: code, detail: `Synthetic ${code}`, requestId: 'req_pub' }));
+		});
+		const client = new PoliPage({ apiKey: 'pp_sandbox_abc', baseUrl, maxRetries: 3 });
+		await expect(render(client)).rejects.toMatchObject({ name: 'PoliPageError', code, status });
+		expect(attempts).toBe(1);
+	});
+
 	it('propagates DOCUMENT_NOT_FOUND (404) from documents.get', async () => {
 		await expectCode({
 			status: 404,

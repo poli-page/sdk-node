@@ -21,17 +21,6 @@ describe('PoliPageError', () => {
 		expect(err.isRetryable()).toBe(false);
 	});
 
-	it.each([
-		['PROJECT_TOO_LARGE', 400],
-		['UPLOAD_NOT_FOUND', 404],
-		['UPLOAD_CHECKSUM_MISMATCH', 409],
-		['UPLOAD_FILE_MISSING', 409],
-	] as const)('%s (%i) keeps its code and is not retryable', (code, status) => {
-		const err = new PoliPageError('m', code, status);
-		expect(err.code).toBe(code);
-		expect(err.isRetryable()).toBe(false);
-	});
-
 	it('isRateLimitError() is true for status 429', () => {
 		expect(new PoliPageError('m', 'rate_limited', 429).isRateLimitError()).toBe(true);
 		expect(new PoliPageError('m', 'INTERNAL_ERROR', 500).isRateLimitError()).toBe(false);
