@@ -208,7 +208,7 @@ test('Thumbnail and ThumbnailOptions are re-exported', () => {
 /** The literal members of a `'A' | 'B' | (string & {})` union. */
 type KnownCodes<T> = T extends string ? (string extends T ? never : T) : never;
 
-test('PoliPageErrorCode knows exactly the SDK codes and the 38 API codes', () => {
+test('PoliPageErrorCode knows exactly the SDK codes and the API codes', () => {
 	expectTypeOf<KnownCodes<PoliPageErrorCode>>().toEqualTypeOf<
 		// SDK
 		| 'invalid_options'
@@ -235,6 +235,7 @@ test('PoliPageErrorCode knows exactly the SDK codes and the 38 API codes', () =>
 		| 'NOT_FOUND'
 		| 'PROJECT_NOT_FOUND'
 		| 'PROJECT_NOT_IN_ENVIRONMENT'
+		| 'UPLOAD_NOT_FOUND'
 		| 'TEMPLATE_NOT_FOUND'
 		| 'DOCUMENT_NOT_FOUND'
 		| 'DOCUMENT_GONE'
@@ -249,6 +250,9 @@ test('PoliPageErrorCode knows exactly the SDK codes and the 38 API codes', () =>
 		| 'TEMPLATE_UNSAFE'
 		| 'RENDER_BODY_TOO_LARGE'
 		| 'DOCUMENT_TOO_LARGE'
+		| 'PROJECT_TOO_LARGE'
+		| 'UPLOAD_CHECKSUM_MISMATCH'
+		| 'UPLOAD_FILE_MISSING'
 		| 'QUOTA_EXCEEDED'
 		| 'OVERAGE_CAP_EXCEEDED'
 		| 'RATE_LIMIT_EXCEEDED'
