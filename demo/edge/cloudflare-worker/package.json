@@ -12,6 +12,6 @@
     "@poli-page/sdk": "file:../../.."
   },
   "devDependencies": {
-    "wrangler": "^4.86.0"
+    "wrangler": "^4.175.0"
   }
 }
