@@ -8,6 +8,14 @@ Upgrade steps for breaking changes are on the docs site's [migration page](https
 
 ## [Unreleased]
 
+### Added
+
+- Error codes `PROJECT_TOO_LARGE` (400), `UPLOAD_NOT_FOUND` (404), `UPLOAD_CHECKSUM_MISMATCH` (409) and `UPLOAD_FILE_MISSING` (409), raised by the API when a project is published. None is retried. The SDK has no publish method: it passes the codes through.
+
+### Changed
+
+- CI and release workflows pin the API contract v0.24.0. The routes `POST /v1/preview` and `POST /v1/projects/:project/uploads` and the publish route are not exposed by this SDK.
+
 ## [0.19.0] - 2026-12-05
 
 ### Added

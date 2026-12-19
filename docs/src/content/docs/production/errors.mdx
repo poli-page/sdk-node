@@ -57,6 +57,10 @@ Returned by the Poli Page API. Uppercase, snake-case. The SDK forwards the code 
   { code: 'DOCUMENT_NOT_FOUND', when: '404: no stored document has this id.', recovery: 'Check the `documentId`.' },
   { code: 'DOCUMENT_GONE', when: '410: the stored document was deleted or has expired.', recovery: 'Render it again.' },
   { code: 'PROOF_NOT_AVAILABLE', when: '404: `documents.proof` on a document with no recorded hash.', recovery: 'Not retried: no proof exists for this document. Documents rendered since hashes are recorded have one.' },
+  { code: 'UPLOAD_NOT_FOUND', when: '404: no upload has this id (publishing a project).', recovery: 'Not retried: the API publish flow raises it; the SDK does not call it, and passes the code through.' },
+  { code: 'UPLOAD_CHECKSUM_MISMATCH', when: '409: an uploaded file does not match its checksum (publishing a project).', recovery: 'Not retried: upload the file again, then publish.' },
+  { code: 'UPLOAD_FILE_MISSING', when: '409: a file of the upload is missing (publishing a project).', recovery: 'Not retried: upload the missing file, then publish.' },
+  { code: 'PROJECT_TOO_LARGE', when: '400: the project to publish exceeds the size cap.', recovery: 'Not retried: reduce the project`s size, then publish again.' },
   { code: 'VALIDATION_ERROR', when: '400: the request body failed validation (an unknown field, a bad option value).', recovery: 'Read `message` for the failing field.' },
   { code: 'MISSING_DATA', when: '400: the request body lacks a required `data` field.', recovery: 'Pass `data: {}` (or with values) on every render call.' },
   { code: 'TEMPLATE_UNSAFE', when: '400: the template, a partial or an SVG asset holds script or another injection attempt. The error `message` (the API `detail`) names the first construct found (a `<script>` element, an `onerror` attribute, a `javascript:` URL) and, for a project file, its path.', recovery: 'Not retried: fix the template, then call again.' },
@@ -69,7 +73,7 @@ Returned by the Poli Page API. Uppercase, snake-case. The SDK forwards the code 
   { code: 'INTERNAL_ERROR', when: '500: the API failed. Also the code of a non-JSON error answer (a gateway page), with its real status and the message `HTTP <status>`.', recovery: 'Automatically retried; contact support with the `requestId` if it persists.' },
 ]} />
 
-The full list of the 38 API codes lives in [the reference](../../reference/errors/).
+The full list of the API codes lives in [the reference](../../reference/errors/).
 
 ## Example
 
