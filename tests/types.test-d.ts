@@ -137,6 +137,14 @@ test('DocumentDescriptor.sha256 is a string or null', () => {
 	expectTypeOf<DocumentDescriptor['sha256']>().toEqualTypeOf<string | null>();
 });
 
+test('DocumentDescriptor.deleteAfter is a string or null, storage an open DocumentStorage or null', () => {
+	expectTypeOf<DocumentDescriptor['deleteAfter']>().toEqualTypeOf<string | null>();
+	expectTypeOf<DocumentDescriptor['storage']>().toEqualTypeOf<Sdk.DocumentStorage | null>();
+	expectTypeOf<'ephemeral'>().toExtend<Sdk.DocumentStorage>();
+	expectTypeOf<'permanent'>().toExtend<Sdk.DocumentStorage>();
+	expectTypeOf<'archival'>().toExtend<Sdk.DocumentStorage>();
+});
+
 test('client.documents.proof returns Promise<DocumentProofResult>', () => {
 	const c = new PoliPage({ apiKey: 'pp_sandbox_x' });
 	expectTypeOf(c.documents.proof).returns.resolves.toEqualTypeOf<Sdk.DocumentProofResult>();

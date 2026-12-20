@@ -25,6 +25,7 @@ export type {
 	DocumentProofDocument,
 	DocumentProofHashes,
 	DocumentProofResult,
+	DocumentStorage,
 	IntegrityMatch,
 	VerifyResult,
 	Thumbnail,
