@@ -4,6 +4,10 @@ import type {
 	RenderMetadata,
 	DocumentPreviewResult,
 	DocumentDescriptor,
+	Identity,
+	IdentityAuth,
+	IdentityKey,
+	IdentityOrg,
 	Thumbnail,
 	ThumbnailOptions,
 } from '../src/types.js';
@@ -21,7 +25,7 @@ test('RenderInput is the only render input type exported', () => {
 	void expectTypeOf<Sdk.ProjectModeInput>();
 	// @ts-expect-error — inline mode was removed with inline-HTML rendering
 	void expectTypeOf<Sdk.InlineModeInput>();
-	// @ts-expect-error — render.preview and its result type were removed
+	// @ts-expect-error — render.preview returns DocumentPreviewResult: there is no PreviewResult type
 	void expectTypeOf<Sdk.PreviewResult>();
 });
 
@@ -46,10 +50,20 @@ test('render methods reject inline HTML (no project) at compile time', () => {
 	void c.render.pdf({ project: 'billing', template: 'invoice', data: {} });
 });
 
-test('render.preview has been removed', () => {
+test('render.preview takes a RenderInput and returns Promise<DocumentPreviewResult>', () => {
 	const c = new PoliPage({ apiKey: 'pp_sandbox_x' });
-	// @ts-expect-error — POST /v1/render/preview was removed from the API
-	void c.render.preview({ project: 'billing', template: 'invoice', data: {} });
+	expectTypeOf(c.render.preview).parameters.toEqualTypeOf<[RenderInput]>();
+	expectTypeOf(c.render.preview).returns.resolves.toEqualTypeOf<DocumentPreviewResult>();
+	// @ts-expect-error — inline-HTML rendering was removed
+	void c.render.preview({ template: '<p>x</p>', data: {} });
+});
+
+test('auth.whoami returns Promise<Identity>, whose key and org may be null', () => {
+	const c = new PoliPage({ apiKey: 'pp_sandbox_x' });
+	expectTypeOf(c.auth.whoami).returns.resolves.toEqualTypeOf<Identity>();
+	expectTypeOf<Identity['key']>().toEqualTypeOf<IdentityKey | null>();
+	expectTypeOf<Identity['org']>().toEqualTypeOf<IdentityOrg | null>();
+	expectTypeOf<Identity['auth']>().toEqualTypeOf<IdentityAuth>();
 });
 
 test('render.pdf returns Promise<Uint8Array>', () => {
@@ -222,6 +236,11 @@ test('PoliPageErrorCode knows exactly the SDK codes and the API codes', () => {
 		| 'MISSING_API_KEY'
 		| 'INVALID_API_KEY'
 		| 'API_KEY_EXPIRED'
+		| 'SESSION_EXPIRED'
+		| 'ACCOUNT_DELETION_SCHEDULED'
+		| 'MFA_ENROLMENT_REQUIRED'
+		| 'NOT_A_MEMBER'
+		| 'CLIENT_VERSION_UNSUPPORTED'
 		| 'PROJECT_OUT_OF_SCOPE'
 		| 'PROJECT_ROLE_REQUIRED'
 		| 'PROJECT_ACCESS_REQUIRES_PRO'
@@ -243,6 +262,7 @@ test('PoliPageErrorCode knows exactly the SDK codes and the API codes', () => {
 		| 'VALIDATION_ERROR'
 		| 'MISSING_DATA'
 		| 'MISSING_TEMPLATE_SLUG'
+		| 'MISSING_ORG_CONTEXT'
 		| 'PROJECT_REQUIRED_FOR_DOCUMENT'
 		| 'ENVIRONMENT_MISMATCH'
 		| 'EMPTY_DOCUMENT'

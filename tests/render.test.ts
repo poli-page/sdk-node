@@ -4,6 +4,7 @@ import {
 	renderPdf,
 	renderPdfStream,
 	renderDocument,
+	renderPreview,
 	createRenderNamespace,
 	type SdkContext,
 } from '../src/render.js';
@@ -626,10 +627,78 @@ describe('renderDocument', () => {
 	});
 });
 
+describe('renderPreview', () => {
+	function setPreviewHandler(pageCount: string | undefined = '2') {
+		setMockHandler((_req, res) => {
+			res.writeHead(200, {
+				'Content-Type': 'text/html; charset=utf-8',
+				...(pageCount === undefined ? {} : { 'X-Document-Page-Count': pageCount }),
+			});
+			res.end('<div class="poli-page">Page 1</div>');
+		});
+	}
+
+	it('POSTs the seven render fields to /v1/preview and returns { html, pageCount }', async () => {
+		setPreviewHandler('2');
+		const result = await renderPreview(buildCtx(), {
+			project: 'billing',
+			template: 'invoice',
+			data: { n: 1 },
+			metadata: { customerId: 'c1' },
+			format: 'A4',
+			orientation: 'portrait',
+			locale: 'fr-FR',
+		});
+		expect(lastRequest.method).toBe('POST');
+		expect(lastRequest.path).toBe('/v1/preview');
+		expect(JSON.parse(lastRequest.body)).toEqual({
+			project: 'billing',
+			template: 'invoice',
+			data: { n: 1 },
+			metadata: { customerId: 'c1' },
+			format: 'A4',
+			orientation: 'portrait',
+			locale: 'fr-FR',
+		});
+		expect(result).toEqual({ html: '<div class="poli-page">Page 1</div>', pageCount: 2 });
+	});
+
+	it('sends the caller idempotency key', async () => {
+		setPreviewHandler();
+		await renderPreview(buildCtx(), {
+			project: 'p',
+			template: 't',
+			data: {},
+			idempotencyKey: 'caller-key',
+		});
+		expect(lastRequest.headers['idempotency-key']).toBe('caller-key');
+	});
+
+	it('throws PROJECT_REQUIRED_FOR_DOCUMENT without sending a request when project is empty', async () => {
+		setPreviewHandler();
+		const before = lastRequest;
+		await expect(
+			renderPreview(buildCtx(), { project: '', template: 't', data: {} }),
+		).rejects.toMatchObject({ code: 'PROJECT_REQUIRED_FOR_DOCUMENT', status: undefined });
+		expect(lastRequest).toBe(before);
+	});
+});
+
 describe('createRenderNamespace', () => {
-	it('returns an object with exactly pdf, pdfStream, document methods bound to ctx', () => {
+	it('returns an object with exactly pdf, pdfStream, document, preview methods bound to ctx', () => {
 		const ns = createRenderNamespace(buildCtx());
-		expect(Object.keys(ns).sort()).toEqual(['document', 'pdf', 'pdfStream']);
+		expect(Object.keys(ns).sort()).toEqual(['document', 'pdf', 'pdfStream', 'preview']);
+	});
+
+	it('routes preview through /v1/preview', async () => {
+		setMockHandler((_req, res) => {
+			res.writeHead(200, { 'Content-Type': 'text/html', 'X-Document-Page-Count': '3' });
+			res.end('<p>x</p>');
+		});
+		const ns = createRenderNamespace(buildCtx());
+		const result = await ns.preview({ project: 'p', template: 't', data: {} });
+		expect(lastRequest.path).toBe('/v1/preview');
+		expect(result).toEqual({ html: '<p>x</p>', pageCount: 3 });
 	});
 
 	it('routes pdf through /v1/render then auto-downloads', async () => {

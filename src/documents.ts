@@ -1,4 +1,5 @@
 import { attachDownloadPdf } from './internal/download.js';
+import { readPreview } from './internal/preview.js';
 import { sha256Hex } from './internal/sha256.js';
 import type { SdkContext } from './render.js';
 import type {
@@ -49,11 +50,7 @@ export async function documentsPreview(
 		`/v1/documents/${encodeURIComponent(id)}/preview`,
 		options?.signal,
 	);
-	const html = await response.text();
-	const raw = response.headers.get('X-Document-Page-Count');
-	const parsed = raw !== null ? Number.parseInt(raw, 10) : Number.NaN;
-	const pageCount = Number.isFinite(parsed) ? parsed : 0;
-	return { html, pageCount };
+	return readPreview(response);
 }
 
 /**
