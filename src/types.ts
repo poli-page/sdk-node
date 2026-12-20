@@ -60,8 +60,8 @@ export interface RenderInput {
 }
 
 /**
- * Result of `client.documents.preview(id)`: the stored HTML of a rendered
- * document and its page count.
+ * Result of `client.documents.preview(id)` and `client.render.preview(input)`:
+ * the paginated HTML and its page count.
  */
 export interface DocumentPreviewResult {
 	html: string;
@@ -156,6 +156,69 @@ export interface DocumentsRequestOptions {
 	 * retry throws `PoliPageError` with `code: 'aborted'`, never retried.
 	 */
 	signal?: AbortSignal;
+}
+
+/**
+ * Per-call options of `client.auth.whoami`.
+ */
+export interface AuthRequestOptions {
+	/**
+	 * Cancel the call: an abort during a request or during the wait before a
+	 * retry throws `PoliPageError` with `code: 'aborted'`, never retried.
+	 */
+	signal?: AbortSignal;
+}
+
+/** How the caller authenticated: the `auth` part of `client.auth.whoami()`. */
+export interface IdentityAuth {
+	/** `api-key` for an API key; `session` for a dashboard session. */
+	mode: 'session' | 'api-key';
+	/** `standard` or `service` for an API key; `null` otherwise. */
+	keyType: 'standard' | 'service' | null;
+	/** Name of the environment of the key, e.g. `sandbox`; `null` when none. */
+	environment: string | null;
+	/** The caller's role in the organization; `null` for a key with none. */
+	role: 'owner' | 'admin' | 'developer' | null;
+	/** Expiry of the key, ISO 8601; `null` when it does not expire. */
+	expiresAt: string | null;
+	/** The project slugs the key is restricted to; `null` when unrestricted. */
+	projects: string[] | null;
+	/** The service account of a service key; `null` otherwise. */
+	serviceAccount: { id: string; name: string } | null;
+}
+
+/** The API key that made the call: the `key` part of `client.auth.whoami()`. */
+export interface IdentityKey {
+	id: string;
+	name: string;
+	/** The fixed start of the key, e.g. `pp_sandbox_`. */
+	prefix: string;
+	/** The key with its middle hidden, e.g. `pp_sandbox_3f9a...d7e8`. */
+	preview: string;
+	/** ISO 8601. */
+	createdAt: string;
+	/** ISO 8601; `null` when the key was never used. */
+	lastUsedAt: string | null;
+}
+
+/** The organization of the caller: the `org` part of `client.auth.whoami()`. */
+export interface IdentityOrg {
+	id: string;
+	slug: string;
+	name: string;
+	tier: string;
+	lifecycleStatus: string;
+}
+
+/**
+ * Result of `client.auth.whoami()`: who the API key is. `key` and `org` are
+ * `null` when the answer has none (a dashboard session without a key or an
+ * organization).
+ */
+export interface Identity {
+	auth: IdentityAuth;
+	key: IdentityKey | null;
+	org: IdentityOrg | null;
 }
 
 /**
@@ -311,8 +374,27 @@ export interface PoliPageOptions {
 }
 
 /**
+ * The auth namespace exposed as `client.auth`.
+ */
+export interface AuthNamespace {
+	/**
+	 * Return the identity of the API key: how it authenticated, the key and
+	 * its organization. GET `/v1/me`. Also a cheap check that a key is valid.
+	 *
+	 * @example
+	 * ```ts
+	 * const { auth, key, org } = await client.auth.whoami();
+	 * console.log(auth.environment, key?.name, org?.slug);
+	 * ```
+	 *
+	 * @param options - Request options, such as an `AbortSignal` to cancel the call.
+	 */
+	whoami(options?: AuthRequestOptions): Promise<Identity>;
+}
+
+/**
  * The render namespace exposed as `client.render`. Hosts the three
- * render operations, all backed by `POST /v1/render`.
+ * render operations, all backed by `POST /v1/render`, and `preview`.
  */
 export interface RenderNamespace {
 	/**
@@ -370,6 +452,23 @@ export interface RenderNamespace {
 	 * @param input - What to render: the project, the template, its data and the render options.
 	 */
 	document(input: RenderInput): Promise<DocumentDescriptor>;
+
+	/**
+	 * Render the paginated HTML of a template without producing a PDF. Calls
+	 * `POST /v1/preview` with the same input as `render.document`. Nothing is
+	 * stored: unlike `documents.preview` there is no document id.
+	 *
+	 * @example
+	 * ```ts
+	 * const { html, pageCount } = await client.render.preview({
+	 *   project: 'billing', template: 'invoice',
+	 *   data: { invoiceNumber: 'INV-001' },
+	 * });
+	 * ```
+	 *
+	 * @param input - What to render: the project, the template, its data and the render options.
+	 */
+	preview(input: RenderInput): Promise<DocumentPreviewResult>;
 }
 
 /**

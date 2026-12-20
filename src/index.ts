@@ -13,6 +13,12 @@ export type {
 	RenderNamespace,
 	DocumentsNamespace,
 	DocumentsRequestOptions,
+	AuthNamespace,
+	AuthRequestOptions,
+	Identity,
+	IdentityAuth,
+	IdentityKey,
+	IdentityOrg,
 	DocumentDescriptor,
 	DocumentPreviewResult,
 	DocumentProof,
@@ -36,6 +42,7 @@ import type {
 	RetryEvent,
 	RenderNamespace,
 	DocumentsNamespace,
+	AuthNamespace,
 } from './types.js';
 
 export { PoliPageError, type PoliPageErrorCode } from './error.js';
@@ -43,6 +50,7 @@ import { PoliPageError } from './error.js';
 import { startTimer } from './internal/timer.js';
 import { createRenderNamespace, type SdkContext } from './render.js';
 import { createDocumentsNamespace } from './documents.js';
+import { createAuthNamespace } from './auth.js';
 import {
 	parseRetryAfter,
 	computeBackoff,
@@ -79,6 +87,7 @@ const DEFAULT_TIMEOUT = 60_000;
 export class PoliPage {
 	readonly render: RenderNamespace;
 	readonly documents: DocumentsNamespace;
+	readonly auth: AuthNamespace;
 
 	readonly #apiKey: string;
 	readonly #baseUrl: string;
@@ -116,6 +125,7 @@ export class PoliPage {
 		};
 		this.render = createRenderNamespace(ctx);
 		this.documents = createDocumentsNamespace(ctx);
+		this.auth = createAuthNamespace(ctx);
 	}
 
 	#fireHook<T>(hook: ((e: T) => void) | undefined, event: T): void {

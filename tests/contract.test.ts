@@ -23,6 +23,7 @@ import {
 	PoliPage,
 	PoliPageError,
 	type DocumentProofResult,
+	type Identity,
 	type RenderInput,
 	type VerifyResult,
 } from '../src/index.js';
@@ -176,6 +177,7 @@ const NORMALIZATIONS_USED = [
 	'N-DELETE-NULL',
 	'N-THUMBS-ARRAY',
 	'N-PREVIEW',
+	'N-IDENTITY',
 	'N-DESCRIPTOR',
 	'N-PROOF',
 	'N-VERIFY',
@@ -254,6 +256,14 @@ const MATCH_FIELDS = ['documentId', 'projectSlug', 'templateSlug', 'environment'
 /** N-VERIFY. */
 function verifyResult({ matches }: VerifyResult): unknown {
 	return { matches: matches.map((match) => pick(match, MATCH_FIELDS)) };
+}
+
+/** sdk-specification.md §7.9: the fields of an identity (N-IDENTITY). */
+const IDENTITY_FIELDS = ['auth', 'key', 'org'];
+
+/** N-IDENTITY. */
+function identityResult(identity: Identity): unknown {
+	return pick(identity, IDENTITY_FIELDS);
 }
 
 /** N-BYTES. */
@@ -433,6 +443,14 @@ async function invoke(
 			const input = objectArg(args, 0) as RenderInput;
 			return descriptor(await client.render.document({ ...input, signal }));
 		}
+		case 'render.preview': {
+			// N-PREVIEW
+			const input = objectArg(args, 0) as RenderInput;
+			const { html, pageCount } = await client.render.preview({ ...input, signal });
+			return { html, pageCount };
+		}
+		case 'auth.whoami':
+			return identityResult(await client.auth.whoami({ signal }));
 		case 'documents.get':
 			return descriptor(await client.documents.get(stringArg(args, 0), { signal }));
 		case 'documents.preview': {

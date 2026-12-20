@@ -1,7 +1,9 @@
 import { PoliPageError } from './error.js';
 import { attachDownloadPdf, streamPresignedPdf } from './internal/download.js';
+import { readPreview } from './internal/preview.js';
 import type {
 	DocumentDescriptor,
+	DocumentPreviewResult,
 	RawDocumentDescriptor,
 	RenderInput,
 	RenderNamespace,
@@ -67,6 +69,30 @@ export async function renderDocument(
 }
 
 /**
+ * Implementation of `client.render.preview`. Wired by `createRenderNamespace`
+ * and not intended for direct caller use.
+ *
+ * POSTs to `/v1/preview` with the same body as `renderDocument` and returns
+ * the paginated HTML and its page count. Nothing is stored and no PDF is
+ * produced.
+ */
+export async function renderPreview(
+	ctx: SdkContext,
+	input: RenderInput,
+): Promise<DocumentPreviewResult> {
+	if (!input.project) {
+		throw new PoliPageError('project is required', 'PROJECT_REQUIRED_FOR_DOCUMENT');
+	}
+	const response = await ctx.post(
+		'/v1/preview',
+		buildRenderBody(input),
+		input.signal,
+		input.idempotencyKey,
+	);
+	return readPreview(response);
+}
+
+/**
  * Implementation of `client.render.pdf`. Wired by `createRenderNamespace`
  * and not intended for direct caller use.
  *
@@ -113,5 +139,6 @@ export function createRenderNamespace(ctx: SdkContext): RenderNamespace {
 		pdf: (input) => renderPdf(ctx, input),
 		pdfStream: (input) => renderPdfStream(ctx, input),
 		document: (input) => renderDocument(ctx, input),
+		preview: (input) => renderPreview(ctx, input),
 	};
 }

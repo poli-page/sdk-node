@@ -137,6 +137,18 @@ await client.documents.delete(doc.documentId);
 
 The presigned URL has a 15-minute TTL. If `downloadPdf()` fails with `code: 'DOWNLOAD_FAILED'` (HTTP 403 from S3), call `documents.get(id)` to refresh and retry. `DOWNLOAD_FAILED` is never retryable, whatever the storage status: the SDK does not retry it and `isRetryable()` is `false`.
 
+### Preview without a PDF
+
+`client.render.preview(input)` takes the same input as `render.document` and returns the paginated HTML and its page count, without producing a PDF or storing anything (`POST /v1/preview`). To read the HTML of a document you already rendered, use `client.documents.preview(id)`.
+
+```ts
+const { html, pageCount } = await client.render.preview({
+  project: 'billing',
+  template: 'invoice',
+  data: { invoiceNumber: 'INV-001' },
+});
+```
+
 ### Document integrity
 
 Poli Page records the SHA-256 of every PDF it renders (`doc.sha256`, `null` for a document rendered before hashes were recorded). Two questions can be answered from it: what did Poli Page generate, and is this file one of those documents.
@@ -177,6 +189,16 @@ The API resolves the environment from the key and renders the project's copy pub
 
 Standard and service keys share this one format. Every key hits the same endpoint, `https://api.poli.page` by default or whatever you pass as `baseUrl` (see [Configuration](#configuration)). The SDK passes the key through as a Bearer token and does not check its format.
 
+`client.auth.whoami()` returns who a key is (`GET /v1/me`), which also makes a cheap check that the key is valid:
+
+```ts
+const { auth, key, org } = await client.auth.whoami();
+// auth.mode ('api-key' | 'session'), auth.environment, auth.keyType ('standard' | 'service'), auth.projects, ...
+// key.name, key.preview ('pp_sandbox_3f9a...d7e8'), key.lastUsedAt; org.slug, org.tier
+```
+
+`key` and `org` are `null` when the answer has none. The answer also carries a `user` field, `null` for an API key, which the SDK passes through without typing it.
+
 ## Methods
 
 | Method | Returns | Description |
@@ -184,6 +206,8 @@ Standard and service keys share this one format. Every key hits the same endpoin
 | `client.render.pdf(input)` | `Promise<Uint8Array>` | Render a PDF, return bytes |
 | `client.render.pdfStream(input)` | `Promise<ReadableStream<Uint8Array>>` | Render and stream the response |
 | `client.render.document(input)` | `Promise<DocumentDescriptor>` | Render and return descriptor (skip auto-download) |
+| `client.render.preview(input)` | `Promise<DocumentPreviewResult>` | Paginated HTML of a template, no PDF, nothing stored |
+| `client.auth.whoami({ signal }?)` | `Promise<Identity>` | Identity of the API key: how it authenticated, the key and its organization |
 | `client.documents.get(id, { signal }?)` | `Promise<DocumentDescriptor>` | Retrieve a stored document |
 | `client.documents.preview(id, { signal }?)` | `Promise<DocumentPreviewResult>` | Stored document's paginated HTML |
 | `client.documents.thumbnails(id, options?, { signal }?)` | `Promise<Thumbnail[]>` | Page thumbnails (JPEG/WebP/PNG, base64) |
@@ -232,7 +256,7 @@ try {
 
 `TEMPLATE_UNSAFE` (400) means the template, a partial or an SVG asset holds script or another injection attempt: `err.message` (the API's `detail`) names the first construct found (a `<script>` element, an `onerror` attribute, a `javascript:` URL) and, for a project file, its path. The SDK does not retry it: fix the template, then call again.
 
-`API_KEY_EXPIRED` (401) means the key's expiry has passed: create a new key in the dashboard and update `POLI_PAGE_API_KEY`. `PROJECT_OUT_OF_SCOPE` (403) means the key is restricted to other projects than the one rendered: use a key that includes the project. `PROJECT_ROLE_REQUIRED` (403) means your role on this restricted project is too low: ask a maintainer of the project, or an owner or admin, for it. `PROJECT_ACCESS_REQUIRES_PRO` (403) means project-level access needs the Pro plan or above. None of these is retried. `PROJECT_TOO_LARGE` (400), `UPLOAD_NOT_FOUND` (404), `UPLOAD_CHECKSUM_MISMATCH` (409) and `UPLOAD_FILE_MISSING` (409) come from the API's project publish flow, which this SDK does not expose: the codes are passed through and never retried. `INVALID_API_KEY` also covers a revoked key, a deleted environment, and a disabled or deleted service account, and a document outside a restricted key's projects answers `404 DOCUMENT_NOT_FOUND`.
+`API_KEY_EXPIRED` (401) means the key's expiry has passed: create a new key in the dashboard and update `POLI_PAGE_API_KEY`. `PROJECT_OUT_OF_SCOPE` (403) means the key is restricted to other projects than the one rendered: use a key that includes the project. `PROJECT_ROLE_REQUIRED` (403) means your role on this restricted project is too low: ask a maintainer of the project, or an owner or admin, for it. `PROJECT_ACCESS_REQUIRES_PRO` (403) means project-level access needs the Pro plan or above. None of these is retried. `client.auth.whoami()` can also raise `SESSION_EXPIRED` (401), `ACCOUNT_DELETION_SCHEDULED` (401 or 403), `MFA_ENROLMENT_REQUIRED` (403) and `NOT_A_MEMBER` (403), which `isAuthError()` reports, `MISSING_ORG_CONTEXT` (400) and `CLIENT_VERSION_UNSUPPORTED` (426): none is retried. `PROJECT_TOO_LARGE` (400), `UPLOAD_NOT_FOUND` (404), `UPLOAD_CHECKSUM_MISMATCH` (409) and `UPLOAD_FILE_MISSING` (409) come from the API's project publish flow, which this SDK does not expose: the codes are passed through and never retried. `INVALID_API_KEY` also covers a revoked key, a deleted environment, and a disabled or deleted service account, and a document outside a restricted key's projects answers `404 DOCUMENT_NOT_FOUND`.
 
 For lifecycle and billing failures, route the user to actionable messages rather than treating them as opaque errors:
 
