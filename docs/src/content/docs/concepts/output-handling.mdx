@@ -66,7 +66,7 @@ const pdf = await doc.downloadPdf();
 
 `presignedPdfUrl` has a 15-minute TTL. If it expires, call `documents.get(documentId)` to refresh.
 
-The descriptor also says how long the document is kept. `storage` is `ephemeral` or `permanent` (a value the SDK does not know yet is returned as is), and `deleteAfter` is the time the API deletes the document (ISO 8601), or `null` when it is kept until you delete it. An ephemeral document is deleted at `deleteAfter`: if your application needs the PDF, download it right after the render. The SDK never compares `deleteAfter` with its own clock; a document that is already gone raises `PoliPageError` with code `DOCUMENT_GONE` (410).
+The descriptor also says how long the document is kept. `storage` is `ephemeral` or `permanent` (a value the SDK does not know yet is returned as is), and `deleteAfter` is the time the API deletes the document (ISO 8601), or `null` when it is kept until you delete it. Both are `null` when the API is older than 0.26 and does not send them, so `null` alone does not mean the document is kept. An ephemeral document is deleted at `deleteAfter`: if your application needs the PDF, download it right after the render. The SDK never compares `deleteAfter` with its own clock; a document that is already gone raises `PoliPageError` with code `DOCUMENT_GONE` (410).
 
 ```ts
 const doc = await client.render.document({ project: 'billing', template: 'invoice', data: {} });
