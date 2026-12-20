@@ -185,6 +185,30 @@ describe('documentsGet', () => {
 		expect(doc.sha256).toBe(sha256);
 	});
 
+	it.each([
+		{ deleteAfter: '2026-12-27T10:00:00.000Z', storage: 'ephemeral' },
+		{ deleteAfter: null, storage: 'permanent' },
+		{ deleteAfter: null, storage: 'archival' },
+	])('returns deleteAfter $deleteAfter and storage $storage as sent', async (fields) => {
+		setMockHandler((_req, res) => {
+			res.writeHead(200, { 'Content-Type': 'application/json' });
+			res.end(JSON.stringify({ ...sampleDescriptor, ...fields, presignedPdfUrl: 'http://x' }));
+		});
+		const doc = await documentsGet(buildCtx(), 'doc_abc123');
+		expect(doc.deleteAfter).toBe(fields.deleteAfter);
+		expect(doc.storage).toBe(fields.storage);
+	});
+
+	it('reads a descriptor with no deleteAfter or storage key (an API older than 0.26) with nulls', async () => {
+		setMockHandler((_req, res) => {
+			res.writeHead(200, { 'Content-Type': 'application/json' });
+			res.end(JSON.stringify({ ...sampleDescriptor, presignedPdfUrl: 'http://x' }));
+		});
+		const doc = await documentsGet(buildCtx(), 'doc_abc123');
+		expect(doc).toHaveProperty('deleteAfter', null);
+		expect(doc).toHaveProperty('storage', null);
+	});
+
 	it('downloadPdf fetches the fresh presignedPdfUrl', async () => {
 		setMockHandler((req, res) => {
 			if (req.url?.startsWith('/v1/documents/')) {

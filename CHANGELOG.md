@@ -12,12 +12,13 @@ Upgrade steps for breaking changes are on the docs site's [migration page](https
 
 - `client.render.preview(input)` returns `{ html, pageCount }`, the paginated HTML of a template, without producing a PDF or storing anything (`POST /v1/preview`). It takes the same input as `render.document`; `pageCount` is read from the `X-Document-Page-Count` header.
 - `client.auth.whoami()` returns `{ auth, key, org }`, the identity of the API key (`GET /v1/me`). New types `Identity`, `IdentityAuth`, `IdentityKey`, `IdentityOrg`, `AuthNamespace` and `AuthRequestOptions`.
+- `deleteAfter` (ISO 8601 or `null`) and `storage` (`'ephemeral' | 'permanent'`, an open set: an unknown value is returned as is) on the document descriptor of `render.document` and `documents.get`. Both read as `null` when the API does not send them. New type `DocumentStorage`.
 - Error codes `SESSION_EXPIRED` (401), `ACCOUNT_DELETION_SCHEDULED` (401, 403), `MFA_ENROLMENT_REQUIRED` (403), `NOT_A_MEMBER` (403), `MISSING_ORG_CONTEXT` (400) and `CLIENT_VERSION_UNSUPPORTED` (426), raised by `auth.whoami`. None is retried.
 - Error codes `PROJECT_TOO_LARGE` (400), `UPLOAD_NOT_FOUND` (404), `UPLOAD_CHECKSUM_MISMATCH` (409) and `UPLOAD_FILE_MISSING` (409), raised by the API when a project is published. None is retried. The SDK has no publish method: it passes the codes through.
 
 ### Changed
 
-- CI and release workflows pin the API contract v0.25.0. The route `POST /v1/projects/:project/uploads` and the publish route are not exposed by this SDK.
+- CI and release workflows pin the API contract v0.26.0-dev.1. The route `POST /v1/projects/:project/uploads` and the publish route are not exposed by this SDK.
 
 ## [0.19.0] - 2026-12-05
 

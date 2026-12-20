@@ -69,6 +69,12 @@ export interface DocumentPreviewResult {
 }
 
 /**
+ * Storage class of a stored document. An open set: a value this SDK does not
+ * know yet is returned as is.
+ */
+export type DocumentStorage = 'ephemeral' | 'permanent' | (string & {});
+
+/**
  * Wire-shape representation of a stored document. The public type
  * `DocumentDescriptor` extends this with a `downloadPdf` method.
  *
@@ -101,6 +107,21 @@ export interface RawDocumentDescriptor {
 	sha256: string | null;
 	createdAt: string;
 	metadata: RenderMetadata;
+	/**
+	 * When the API deletes the stored document (ISO 8601), or `null` when it
+	 * is kept until deleted. An ephemeral document is gone after this time:
+	 * download the PDF right after the render if you need it. The SDK never
+	 * compares it with its own clock: a deleted document is the API's
+	 * `410 DOCUMENT_GONE`. `null` too when the API is older than 0.26 and
+	 * does not send it.
+	 */
+	deleteAfter: string | null;
+	/**
+	 * How the document is stored: `ephemeral` (deleted at `deleteAfter`) or
+	 * `permanent`. Any other value the API returns is passed through
+	 * unchanged. `null` when the API is older than 0.26 and does not send it.
+	 */
+	storage: DocumentStorage | null;
 	presignedPdfUrl: string;
 	expiresAt: string;
 }

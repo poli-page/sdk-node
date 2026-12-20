@@ -193,7 +193,8 @@ export async function streamPresignedPdf(
 /**
  * Attach the `downloadPdf` fluent helper to a raw wire descriptor. The
  * download is bounded by the client's `timeoutMs`. A descriptor without
- * `sha256` (an API older than 0.19) gets a null `sha256`.
+ * `sha256` (an API older than 0.19) gets a null `sha256`; one without
+ * `deleteAfter` or `storage` (an API older than 0.26) gets nulls.
  *
  * @internal
  */
@@ -204,6 +205,8 @@ export function attachDownloadPdf(
 	return {
 		...raw,
 		sha256: raw.sha256 ?? null,
+		deleteAfter: raw.deleteAfter ?? null,
+		storage: raw.storage ?? null,
 		downloadPdf(options) {
 			return downloadPresignedPdf(raw.presignedPdfUrl, timeoutMs, options?.signal);
 		},
