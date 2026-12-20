@@ -11,6 +11,8 @@ const ISOMORPHIC_SOURCES = [
 	'../src/types.ts',
 	'../src/error.ts',
 	'../src/documents.ts',
+	'../src/auth.ts',
+	'../src/internal/preview.ts',
 	'../src/internal/sha256.ts',
 ];
 
