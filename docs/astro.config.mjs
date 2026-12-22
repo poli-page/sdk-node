@@ -9,6 +9,7 @@ import {
   enforcePageShape,
   canonicalSlugs,
 } from './src/preset/index.js';
+import { rehypeInlineCodeBreaks } from './src/preset/theme/inline-code-breaks.js';
 import { withTheme } from './src/preset/theme/with-theme.js';
 
 // The preset lives at docs/src/preset/. It's vendored from the
@@ -21,6 +22,10 @@ const presetRoot = fileURLToPath(new URL('./src/preset', import.meta.url));
 // The page-set lint, with the SDK profile (the default). It goes in both places:
 // `markdown.processor` lints `.md` pages, `mdx()` lints `.mdx` pages.
 const lint = [enforcePageShape, canonicalSlugs];
+
+// The theme's plugin that keeps inline code chips whole and wraps tables so a wide
+// one scrolls. Like the lint, it goes in both places.
+const rehype = [rehypeInlineCodeBreaks];
 
 // Run `astro build` from this folder (`npm run build` in docs/): the preset
 // and the lint read the pages from the working directory.
@@ -35,7 +40,7 @@ export default defineConfig({
     },
   },
   markdown: {
-    processor: unified({ remarkPlugins: lint }),
+    processor: unified({ remarkPlugins: lint, rehypePlugins: rehype }),
   },
   integrations: [
     starlight(
@@ -50,6 +55,6 @@ export default defineConfig({
     ),
     // After starlight(), so Starlight uses this mdx() instead of its own.
     // Astro 6 no longer turns GFM on for a standalone mdx(): without `gfm: true`, tables print as raw text.
-    mdx({ optimize: true, gfm: true, remarkPlugins: lint }),
+    mdx({ optimize: true, gfm: true, remarkPlugins: lint, rehypePlugins: rehype }),
   ],
 });
