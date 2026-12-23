@@ -3,6 +3,11 @@ title: Retries and idempotency
 description: How the SDK retries transient failures and how to make your render calls safe to retry.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import retriesDisabled from '@examples/docs/retries-disabled.ts?raw';
+import idempotencyKey from '@examples/docs/retries-idempotency-key.ts?raw';
+import retryPolicy from '@examples/docs/retries-policy.ts?raw';
+
 The Poli Page SDK retries transient failures automatically. Every POST carries an `Idempotency-Key` that stays the same across the retries of one call. The API does not deduplicate on it, so a retried render can store a second document (see [Idempotency](#idempotency)).
 
 ## Default retry policy
@@ -20,12 +25,7 @@ The Poli Page SDK retries transient failures automatically. Every POST carries a
 
 Set `maxRetries: 0` on the constructor to disable retries entirely.
 
-```ts
-const client = new PoliPage({
-  apiKey: process.env.POLI_PAGE_API_KEY!,
-  maxRetries: 0,
-});
-```
+<Code code={retriesDisabled} lang="ts" />
 
 ## Idempotency
 
@@ -35,32 +35,11 @@ The API does not deduplicate on this header. Every `POST /v1/render` that reache
 
 You can supply your own key via `idempotencyKey` on the input, for example to correlate a call in your logs; it is sent as is on every attempt of that call:
 
-```ts
-const pdf = await client.render.pdf({
-  project: 'billing',
-  template: 'invoice',
-  data: { invoiceNumber: 'INV-001' },
-  idempotencyKey: 'invoice-INV-001-v1',
-});
-```
+<Code code={idempotencyKey} lang="ts" />
 
 ## Example
 
-```ts
-import { PoliPage } from '@poli-page/sdk';
-
-const client = new PoliPage({
-  apiKey: process.env.POLI_PAGE_API_KEY!,
-  maxRetries: 4,
-  retryDelay: 250,
-});
-
-const pdf = await client.render.pdf({
-  project: 'billing',
-  template: 'invoice',
-  data: { invoiceNumber: 'INV-001' },
-});
-```
+<Code code={retryPolicy} lang="ts" />
 
 ## See also
 - [Errors](../errors/)

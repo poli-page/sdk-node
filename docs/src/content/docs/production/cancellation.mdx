@@ -3,37 +3,18 @@ title: Cancellation
 description: How to cancel in-flight requests with AbortSignal.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import timeoutSignal from '@examples/docs/cancellation-timeout-signal.ts?raw';
+import abortController from '@examples/docs/cancellation-abort-controller.ts?raw';
+import clearTimer from '@examples/docs/cancellation-clear-timer.ts?raw';
+
 Every render and document method accepts an `AbortSignal`: the render methods through the input's `signal` field, the `documents` methods through a last `{ signal }` argument (`documents.get(id, { signal })`, `documents.thumbnails(id, options, { signal })`), and `downloadPdf({ signal })`. Aborting cancels the underlying `fetch` call, or the wait before a retry; the SDK throws a `PoliPageError` with `code: 'aborted'` and the message `Request was aborted`.
 
-```ts
-const doc = await client.documents.get('doc_abc123', { signal: AbortSignal.timeout(5_000) });
-```
+<Code code={timeoutSignal} lang="ts" />
 
 ## Pass a signal
 
-```ts
-const controller = new AbortController();
-
-const promise = client.render.pdf({
-  project: 'billing',
-  template: 'invoice',
-  data: { invoiceNumber: 'INV-001' },
-  signal: controller.signal,
-});
-
-// Cancel after 5 seconds.
-setTimeout(() => controller.abort(), 5_000);
-
-try {
-  const pdf = await promise;
-} catch (err) {
-  if (err instanceof PoliPageError && err.code === 'aborted') {
-    console.log('cancelled');
-  } else {
-    throw err;
-  }
-}
-```
+<Code code={abortController} lang="ts" />
 
 ## Cancellation vs timeout
 
@@ -43,24 +24,7 @@ try {
 
 ## Example
 
-```ts
-import { PoliPage, PoliPageError } from '@poli-page/sdk';
-
-const client = new PoliPage({ apiKey: process.env.POLI_PAGE_API_KEY! });
-const controller = new AbortController();
-
-const t = setTimeout(() => controller.abort(), 10_000);
-try {
-  const pdf = await client.render.pdf({
-    project: 'billing',
-    template: 'invoice',
-    data: { invoiceNumber: 'INV-001' },
-    signal: controller.signal,
-  });
-} finally {
-  clearTimeout(t);
-}
-```
+<Code code={clearTimer} lang="ts" />
 
 ## See also
 - [Configuration](../../concepts/configuration/)

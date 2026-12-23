@@ -21,6 +21,11 @@ const PAGES = [
 	'docs/src/content/docs/concepts/output-handling.mdx',
 	'docs/src/content/docs/concepts/render-modes.mdx',
 	'docs/src/content/docs/getting-started/install.mdx',
+	'docs/src/content/docs/getting-started/quick-start.mdx',
+	'docs/src/content/docs/production/cancellation.mdx',
+	'docs/src/content/docs/production/errors.mdx',
+	'docs/src/content/docs/production/observability.mdx',
+	'docs/src/content/docs/production/retries-and-idempotency.mdx',
 ];
 
 /** A file of the repository, with LF line ends (a Windows checkout has CRLF). */
@@ -41,6 +46,7 @@ const ALLOWED_LINES: Record<string, RegExp[]> = {
 	bash: [
 		/^(npm install|pnpm add|yarn add) @poli-page\/sdk$/,
 		/^# or$/,
+		/^export POLI_PAGE_API_KEY=pp_sandbox_\w+( +#.*)?$/,
 		new RegExp(`^(npm test|npm run (${Object.keys(scripts).join('|')}))( +#.*)?$`),
 		/^sha=\$\(cut -d' ' -f1 api-contract\.pin\)$/,
 		/^curl -fsSL -o \/tmp\/poli-page-contract\.json "https:\/\/raw\.githubusercontent\.com\/poli-page\/api-contract\/\$sha\/contract\.json"$/,
@@ -206,11 +212,13 @@ describe('examples', () => {
 				POLI_CONTRACT: resolve(contract!),
 				POLI_PAGE_API_KEY: `pp_sandbox_${'0'.repeat(32)}`,
 			};
-			await promisify(execFile)(
+			const { stderr } = await promisify(execFile)(
 				process.execPath,
 				['--import', pathToFileURL(emitted(PRELOAD)).href, emitted(example)],
 				{ cwd, env, timeout: 20_000 },
 			);
+			// An example that catches its own failure reports it there.
+			expect(stderr).toBe('');
 		},
 		30_000,
 	);
