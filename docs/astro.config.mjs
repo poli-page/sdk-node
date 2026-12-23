@@ -19,8 +19,8 @@ import { withTheme } from './src/preset/theme/with-theme.js';
 // shared CSS path (`@preset/styles/poli-page.css`).
 const presetRoot = fileURLToPath(new URL('./src/preset', import.meta.url));
 
-// `@examples` is the repository's examples/ folder: pages embed its files as text
-// (`?raw`), so the code on a page is code the tests type-check and run.
+// Pages show the repository's examples as `@examples/<file>?raw`, which
+// tests/docs-examples.test.ts type-checks and runs.
 const examplesRoot = fileURLToPath(new URL('../examples', import.meta.url));
 
 // The page-set lint, with the SDK profile (the default). It goes in both places:
