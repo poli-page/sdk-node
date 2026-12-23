@@ -7,11 +7,10 @@
  * recorded requests, the `onRequest` / `onRetry` events and the normalized result with the
  * case's `expect`. Timing is checked as lower bounds, measured on the server.
  *
- * `contract-skip.json` maps the case ids allowed to fail to the reason. A listed case that
- * passes, or a listed id the contract does not have, fails the run.
+ * Every case must pass: the last test compares the ids that passed with the contract's `sdk`
+ * cases, so a case that was skipped or left out fails the run.
  *
- * Locally: `POLI_CONTRACT=/path/to/contract.json npm test`. Without it the suite is skipped,
- * except in CI, where a missing contract is an error.
+ * Locally: `POLI_CONTRACT=/path/to/contract.json npm test`. A missing contract is an error.
  */
 import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
@@ -29,12 +28,12 @@ import {
 } from '../src/index.js';
 
 // ---------------------------------------------------------------------------
-// Contract format 2 (README of poli-page/api-contract)
+// Contract format 3 (README of poli-page/api-contract)
 // ---------------------------------------------------------------------------
 
-const KNOWN_FORMAT_VERSION = 2;
+const KNOWN_FORMAT_VERSION = 3;
 
-/** The client's key when a case sets no `apiKey` (the contract's `{{apiKey}}`). */
+/** The client's key when a case sets no `apiKey`. */
 const TEST_API_KEY = 'pp_sandbox_00000000000000000000000000000000';
 
 /** Every case is given this long; the slowest (two 1 s Retry-After waits) takes about 2 s. */
@@ -121,7 +120,7 @@ interface ContractCase {
 
 interface Policy {
 	cancellationSdks: readonly string[];
-	normalizations: readonly { id: string; text: string }[];
+	normalizations: readonly string[];
 }
 
 interface Contract {
@@ -146,23 +145,6 @@ function loadContract(path: string): Contract {
 		);
 	}
 	return parsed as Contract;
-}
-
-function loadSkipList(): Readonly<Record<string, string>> {
-	const parsed: unknown = JSON.parse(
-		readFileSync(new URL('./contract-skip.json', import.meta.url), 'utf8'),
-	);
-	if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-		throw new Error('tests/contract-skip.json must be an object of case id to reason');
-	}
-	const skip: Record<string, string> = {};
-	for (const [id, reason] of Object.entries(parsed as Record<string, unknown>)) {
-		if (typeof reason !== 'string' || reason.trim() === '') {
-			throw new Error(`tests/contract-skip.json: "${id}" needs a reason`);
-		}
-		skip[id] = reason;
-	}
-	return skip;
 }
 
 // ---------------------------------------------------------------------------
@@ -204,6 +186,8 @@ const DESCRIPTOR_FIELDS = [
 	'metadata',
 	'presignedPdfUrl',
 	'expiresAt',
+	'deleteAfter',
+	'storage',
 ] as const;
 
 /** The fields of `source` listed in `fields`, in that order; other fields are dropped. */
@@ -216,9 +200,14 @@ function pick(source: object, fields: readonly string[]): Record<string, unknown
 	return out;
 }
 
-/** N-DESCRIPTOR. */
+/** N-DESCRIPTOR: a `null` storage is left out, and a `null` deleteAfter with it. */
 function descriptor(value: object): Record<string, unknown> {
-	return pick(value, DESCRIPTOR_FIELDS);
+	const out = pick(value, DESCRIPTOR_FIELDS);
+	if (out.storage === null) {
+		delete out.storage;
+		if (out.deleteAfter === null) delete out.deleteAfter;
+	}
+	return out;
 }
 
 /** sdk-specification.md §7.7: the fields of a proof and of its two nested objects (N-PROOF). */
@@ -300,14 +289,13 @@ function normalizeError(err: unknown): NormalizedError {
 }
 
 // ---------------------------------------------------------------------------
-// Placeholders: {{mock}}, {{apiKey}}, {{httpDate+N}}
+// Placeholders: {{mock}}, {{httpDate+N}}
 // ---------------------------------------------------------------------------
 
 function substitute(value: unknown, mock: string): unknown {
 	if (typeof value === 'string') {
 		return value.replace(/\{\{([^}]*)\}\}/g, (_match, name: string) => {
 			if (name === 'mock') return mock;
-			if (name === 'apiKey') return TEST_API_KEY;
 			const date = /^httpDate\+(\d+)$/.exec(name);
 			if (date) {
 				// An HTTP-date has whole seconds: round to the nearest one.
@@ -589,8 +577,11 @@ function expectedPrefix(c: SdkCase): {
 	return { events, requests: c.expect.requests.slice(0, attempts), checkResult: false };
 }
 
+/** `localProjectCheck`: this SDK rejects an empty `project` before any request. */
+const KNOWN_REQUIREMENTS = ['cancellation', 'localProjectCheck'];
+
 async function runCase(c: SdkCase): Promise<void> {
-	if (c.requires !== undefined && c.requires !== 'cancellation') {
+	if (c.requires !== undefined && !KNOWN_REQUIREMENTS.includes(c.requires)) {
 		throw new Error(`Unknown case requirement: ${c.requires}`);
 	}
 	const server = await startMockServer(c.responses);
@@ -659,76 +650,51 @@ async function runCase(c: SdkCase): Promise<void> {
 // ---------------------------------------------------------------------------
 
 const contractPath = process.env.POLI_CONTRACT;
-
 if (!contractPath) {
-	if (process.env.CI) {
-		describe('API contract', () => {
-			it('POLI_CONTRACT is set', () => {
-				throw new Error(
-					'POLI_CONTRACT is not set: in CI the "API contract" step must provide ' +
-						'contract.json (poli-page/api-contract action, output `path`)',
-				);
-			});
-		});
-	} else {
-		describe.skip('API contract (skipped: set POLI_CONTRACT to a contract.json path)', () => {
-			it('runs the contract cases', () => {});
-		});
-	}
-} else {
-	const contract = loadContract(contractPath);
-	const skip = loadSkipList();
-	const sdkCases = contract.cases.filter(isSdkCase);
-	const runsCancellation = contract.policy.cancellationSdks.includes('node');
-
-	describe('API contract', () => {
-		it('has SDK cases, and no case of a kind this test does not know', () => {
-			expect(sdkCases.length, 'kind "sdk" cases').toBeGreaterThan(0);
-			const unknownKinds = contract.cases
-				.map((c) => c.kind)
-				.filter((kind) => kind !== 'sdk' && kind !== 'impl');
-			expect(unknownKinds, 'case kinds other than "sdk" and "impl"').toEqual([]);
-		});
-
-		it('applies only the normalizations the contract allows', () => {
-			const allowed = contract.policy.normalizations.map((n) => n.id);
-			const disallowed = NORMALIZATIONS_USED.filter((id) => !allowed.includes(id));
-			expect(disallowed, 'normalizations the contract no longer allows').toEqual([]);
-		});
-
-		it('contract-skip.json lists only cases of the contract', () => {
-			const known = new Set(sdkCases.map((c) => c.id));
-			const unknown = Object.keys(skip).filter((id) => !known.has(id));
-			expect(unknown, 'ids the contract does not have: remove them from contract-skip.json').toEqual(
-				[],
-			);
-		});
-
-		for (const c of sdkCases) {
-			if (c.requires === 'cancellation' && !runsCancellation) {
-				it.skip(`${c.id} (the contract does not list node as supporting cancellation)`, () => {});
-				continue;
-			}
-			const reason = skip[c.id];
-			if (reason === undefined) {
-				it(c.id, () => runCase(c), CASE_TIMEOUT_MS);
-				continue;
-			}
-			it(
-				`${c.id} (expected to fail: ${reason})`,
-				async () => {
-					let failed = false;
-					try {
-						await runCase(c);
-					} catch {
-						failed = true;
-					}
-					if (!failed) {
-						throw new Error(`${c.id} passes now: remove it from tests/contract-skip.json`);
-					}
-				},
-				CASE_TIMEOUT_MS,
-			);
-		}
-	});
+	throw new Error(
+		'POLI_CONTRACT is not set: give it the path of the contract.json pinned in api-contract.pin',
+	);
 }
+
+const contract = loadContract(contractPath);
+const sdkCases = contract.cases.filter(isSdkCase);
+const passed: string[] = [];
+
+describe('API contract', () => {
+	it('has SDK cases, and no case of a kind this test does not know', () => {
+		expect(sdkCases.length, 'kind "sdk" cases').toBeGreaterThan(0);
+		const unknownKinds = contract.cases
+			.map((c) => c.kind)
+			.filter((kind) => kind !== 'sdk' && kind !== 'impl');
+		expect(unknownKinds, 'case kinds other than "sdk" and "impl"').toEqual([]);
+	});
+
+	it('applies only the normalizations the contract allows', () => {
+		const allowed = contract.policy.normalizations;
+		const disallowed = NORMALIZATIONS_USED.filter((id) => !allowed.includes(id));
+		expect(disallowed, 'normalizations the contract no longer allows').toEqual([]);
+	});
+
+	// This SDK supports cancellation, so no case is left out for it.
+	it('lists node as supporting cancellation', () => {
+		expect(contract.policy.cancellationSdks).toContain('node');
+	});
+
+	for (const c of sdkCases) {
+		it(
+			c.id,
+			async () => {
+				await runCase(c);
+				passed.push(c.id);
+			},
+			CASE_TIMEOUT_MS,
+		);
+	}
+
+	// Stays last: it reads what the case tests above recorded.
+	it('passed every SDK case of the contract', () => {
+		expect([...passed].sort(), 'ids of the cases that passed').toEqual(
+			sdkCases.map((c) => c.id).sort(),
+		);
+	});
+});
