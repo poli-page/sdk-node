@@ -658,8 +658,6 @@ if (!contractPath) {
 
 const contract = loadContract(contractPath);
 const sdkCases = contract.cases.filter(isSdkCase);
-const runsCancellation = contract.policy.cancellationSdks.includes('node');
-const casesToRun = sdkCases.filter((c) => c.requires !== 'cancellation' || runsCancellation);
 const passed: string[] = [];
 
 describe('API contract', () => {
@@ -677,7 +675,12 @@ describe('API contract', () => {
 		expect(disallowed, 'normalizations the contract no longer allows').toEqual([]);
 	});
 
-	for (const c of casesToRun) {
+	// This SDK supports cancellation, so no case is left out for it.
+	it('lists node as supporting cancellation', () => {
+		expect(contract.policy.cancellationSdks).toContain('node');
+	});
+
+	for (const c of sdkCases) {
 		it(
 			c.id,
 			async () => {
@@ -691,7 +694,7 @@ describe('API contract', () => {
 	// Stays last: it reads what the case tests above recorded.
 	it('passed every SDK case of the contract', () => {
 		expect([...passed].sort(), 'ids of the cases that passed').toEqual(
-			casesToRun.map((c) => c.id).sort(),
+			sdkCases.map((c) => c.id).sort(),
 		);
 	});
 });
