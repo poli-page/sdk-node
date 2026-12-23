@@ -5,7 +5,8 @@ type SdkInternalCode =
 	| 'timeout'
 	| 'aborted'
 	| 'invalid_response'
-	| 'io_error';
+	| 'io_error'
+	| 'DOWNLOAD_FAILED';
 
 /** @internal */
 type ApiCode =
@@ -13,11 +14,8 @@ type ApiCode =
 	| 'MISSING_API_KEY'
 	| 'INVALID_API_KEY'
 	| 'API_KEY_EXPIRED'
-	| 'SESSION_EXPIRED'
 	| 'ACCOUNT_DELETION_SCHEDULED'
-	| 'MFA_ENROLMENT_REQUIRED'
-	| 'NOT_A_MEMBER'
-	| 'CLIENT_VERSION_UNSUPPORTED'
+	| 'ORGANIZATION_DELETION_SCHEDULED'
 	// organization / access
 	| 'FORBIDDEN'
 	| 'PROJECT_OUT_OF_SCOPE'
@@ -33,7 +31,7 @@ type ApiCode =
 	| 'NOT_FOUND'
 	| 'PROJECT_NOT_FOUND'
 	| 'PROJECT_NOT_IN_ENVIRONMENT'
-	| 'UPLOAD_NOT_FOUND'
+	| 'ENVIRONMENT_NOT_FOUND'
 	| 'TEMPLATE_NOT_FOUND'
 	| 'DOCUMENT_NOT_FOUND'
 	| 'DOCUMENT_GONE'
@@ -42,7 +40,6 @@ type ApiCode =
 	| 'VALIDATION_ERROR'
 	| 'MISSING_DATA'
 	| 'MISSING_TEMPLATE_SLUG'
-	| 'MISSING_ORG_CONTEXT'
 	| 'PROJECT_REQUIRED_FOR_DOCUMENT'
 	| 'ENVIRONMENT_MISMATCH'
 	| 'EMPTY_DOCUMENT'
@@ -50,15 +47,14 @@ type ApiCode =
 	| 'TEMPLATE_UNSAFE'
 	| 'RENDER_BODY_TOO_LARGE'
 	| 'DOCUMENT_TOO_LARGE'
-	| 'PROJECT_TOO_LARGE'
-	| 'UPLOAD_CHECKSUM_MISMATCH'
-	| 'UPLOAD_FILE_MISSING'
 	// rate / quota
 	| 'QUOTA_EXCEEDED'
 	| 'OVERAGE_CAP_EXCEEDED'
 	| 'RATE_LIMIT_EXCEEDED'
 	// server
 	| 'INTERNAL_ERROR'
+	| 'STORAGE_ERROR'
+	| 'TEMPLATE_HTML_MISSING'
 	| 'STORAGE_ACCESS_DENIED'
 	| 'PUBLISH_IN_PROGRESS'
 	| 'RENDER_TIMEOUT'
@@ -69,7 +65,7 @@ type ApiCode =
  * The `(string & {})` extension keeps autocomplete on known codes while
  * still accepting forward-compat codes the API may add in the future.
  */
-export type PoliPageErrorCode = SdkInternalCode | 'DOWNLOAD_FAILED' | ApiCode | (string & {});
+export type PoliPageErrorCode = SdkInternalCode | ApiCode | (string & {});
 
 /**
  * Codes that are never retried although their status is (a 429 or a 5xx): the quota codes
