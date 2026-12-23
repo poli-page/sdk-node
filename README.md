@@ -111,6 +111,8 @@ First run prompts for a `sandbox` key (`pp_sandbox_…`) and saves it to `.env`.
 <!-- example: examples/render-pdf-stream.ts -->
 ```ts
 // Demonstrates: client.render.pdfStream(input) — a ReadableStream of PDF bytes.
+import { createWriteStream } from 'node:fs';
+import { Writable } from 'node:stream';
 import { PoliPage } from '@poli-page/sdk';
 
 const client = new PoliPage({ apiKey: process.env.POLI_PAGE_API_KEY! });
@@ -121,12 +123,10 @@ const stream = await client.render.pdfStream({
   data: { invoiceNumber: 'INV-001', total: 1280 },
 });
 
-// Pipe directly to an HTTP response or upload destination — bounded memory.
-// In a Fastify route handler:
+// Read the stream to its end, in bounded memory. Any writable works: here a file,
+// elsewhere an HTTP response or an upload body. In a Fastify route handler:
 //   return reply.send(stream);
-const reader = stream.getReader();
-const { value: firstChunk } = await reader.read();
-console.log(`First chunk: ${firstChunk?.byteLength ?? 0} bytes`);
+await stream.pipeTo(Writable.toWeb(createWriteStream('./invoice.pdf')));
 ```
 
 ## Working with stored documents

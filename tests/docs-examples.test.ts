@@ -70,19 +70,41 @@ function fenceProblems(markdown: string): string[] {
 	});
 }
 
+/** The examples a site page imports, by the name it gives each. */
+function imports(markdown: string): Map<string, string> {
+	const found = markdown.matchAll(/^import (\w+) from '@examples\/(\S+)\?raw';$/gm);
+	return new Map([...found].map(([, name, file]) => [name, `examples/${file}`]));
+}
+
+/** The `<Code>` tags of `markdown` that show anything but an imported example. */
+function codeTagProblems(markdown: string): string[] {
+	const names = imports(markdown);
+	return markdown
+		.split(/<Code\b/)
+		.slice(1)
+		.filter((tag) => !names.has(/^ code=\{(\w+)\} lang="ts" \/>/.exec(tag)?.[1] ?? ''))
+		.map((tag) => `<Code> tag of no imported example: <Code${tag.split('\n')[0]}`);
+}
+
+/** Everything in `markdown` that shows code which is not an example. */
+const pageProblems = (markdown: string) => [
+	...fenceProblems(markdown),
+	...codeTagProblems(markdown),
+];
+
 /** The examples a page shows: `?raw` imports of a site page, markers of README.md. */
 function embedded(page: string): string[] {
 	const markdown = read(page);
-	const imported = [...markdown.matchAll(/^import (\w+) from '@examples\/(\S+)\?raw';$/gm)]
-		.filter(([, name]) => markdown.includes(`<Code code={${name}} lang="ts" />`))
-		.map(([, , file]) => `examples/${file}`);
+	const imported = [...imports(markdown)]
+		.filter(([name]) => markdown.includes(`<Code code={${name}} lang="ts" />`))
+		.map(([, file]) => file);
 	const marked = [...markdown.matchAll(/^<!-- example: (\S+) -->$/gm)].map(([, file]) => file);
 	return [...imported, ...marked];
 }
 
 describe('doc page snippets', () => {
 	it.each(PAGES)('%s shows examples and holds no code of its own', (page) => {
-		expect(fenceProblems(read(page))).toEqual([]);
+		expect(pageProblems(read(page))).toEqual([]);
 		expect(embedded(page)).not.toEqual([]);
 		expect(embedded(page).filter((file) => !EXAMPLES.includes(file))).toEqual([]);
 	});
@@ -98,8 +120,10 @@ describe('doc page snippets', () => {
 		['a missing example', '<!-- example: examples/none.ts -->\n```ts\n```', 'no such example'],
 		['an unknown command', '```bash\nnpm run no-such-script\n```', 'not in the allow-list'],
 		['a yaml fence', '```yaml\nkey: value\n```', 'not in the allow-list'],
+		['code written in a <Code> tag', '<Code lang="ts" code={`old()`} />', 'no imported example'],
+		['a <Code> tag of no import', '<Code code={old} lang="ts" />', 'no imported example'],
 	])('reports %s', (_name, markdown, problem) => {
-		expect(fenceProblems(markdown)).toEqual([expect.stringContaining(problem)]);
+		expect(pageProblems(markdown)).toEqual([expect.stringContaining(problem)]);
 	});
 });
 
