@@ -1,0 +1,12 @@
+{
+	"extends": "../tsconfig.json",
+	"compilerOptions": {
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"paths": {
+			"@poli-page/sdk": ["../src/index.ts"],
+			"@poli-page/sdk/node": ["../src/node.ts"]
+		}
+	},
+	"include": ["**/*.ts", "../src/global.d.ts"]
+}

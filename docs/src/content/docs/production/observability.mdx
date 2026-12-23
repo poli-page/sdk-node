@@ -3,6 +3,9 @@ title: Observability
 description: Hooks for logging requests, responses, retries, and errors without coupling to a logger.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import hooks from '@examples/docs/observability-hooks.ts?raw';
+
 The SDK exposes four optional hooks on the constructor: `onRequest`, `onResponse`, `onRetry`, and `onError`. They give you the raw signal needed to instrument the SDK with whatever logger or tracing library you use, without baking a dependency into the SDK itself.
 
 ## The hooks
@@ -20,23 +23,7 @@ For OpenTelemetry, start a span in `onRequest` and end it in `onResponse`. The `
 
 ## Example
 
-```ts
-import { PoliPage } from '@poli-page/sdk';
-
-const client = new PoliPage({
-  apiKey: process.env.POLI_PAGE_API_KEY!,
-  onRequest: (event) => console.log(`→ ${event.method} ${event.url} attempt=${event.attempt}`),
-  onResponse: (event) => console.log(`← ${event.status} ${event.durationMs}ms reqId=${event.requestId ?? ''}`),
-  onRetry: (event) => console.warn(`↻ retry in ${event.delayMs}ms: ${event.reason.code}`),
-  onError: (err) => console.error(`✗ ${err.code} ${err.requestId ?? ''}: ${err.message}`),
-});
-
-await client.render.pdf({
-  project: 'billing',
-  template: 'invoice',
-  data: { invoiceNumber: 'INV-001' },
-});
-```
+<Code code={hooks} lang="ts" />
 
 ## See also
 - [Configuration](../../concepts/configuration/)

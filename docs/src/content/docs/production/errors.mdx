@@ -4,24 +4,15 @@ description: How the Poli Page SDK surfaces failures and how to handle each erro
 ---
 
 import ErrorTable from '@preset/components/ErrorTable.astro';
+import { Code } from '@astrojs/starlight/components';
+import catchError from '@examples/docs/errors-catch.ts?raw';
+import quotaExceeded from '@examples/docs/errors-quota.ts?raw';
 
 Every failure thrown by the SDK is an instance of `PoliPageError`. The `code` field tells you what went wrong; the `requestId` field is what to quote when filing a support ticket.
 
 ## The error class
 
-```ts
-import { PoliPageError } from '@poli-page/sdk';
-
-try {
-  await client.render.pdf({ project: 'billing', template: 'invoice', data: {} });
-} catch (err) {
-  if (err instanceof PoliPageError) {
-    console.error(err.code, err.requestId, err.message);
-  } else {
-    throw err;
-  }
-}
-```
+<Code code={catchError} lang="ts" />
 
 ## SDK-internal codes
 
@@ -83,26 +74,7 @@ The full list of the API codes lives in [the reference](../../reference/errors/)
 
 ## Example
 
-```ts
-import { PoliPage, PoliPageError } from '@poli-page/sdk';
-
-const client = new PoliPage({ apiKey: process.env.POLI_PAGE_API_KEY! });
-
-try {
-  const pdf = await client.render.pdf({
-    project: 'billing',
-    template: 'invoice',
-    data: { invoiceNumber: 'INV-001' },
-  });
-  // ...
-} catch (err) {
-  if (err instanceof PoliPageError && err.code === 'QUOTA_EXCEEDED') {
-    // Not retried by the SDK: queue the job until the monthly reset.
-    return;
-  }
-  throw err;
-}
-```
+<Code code={quotaExceeded} lang="ts" />
 
 ## See also
 - [Retries and idempotency](../retries-and-idempotency/)

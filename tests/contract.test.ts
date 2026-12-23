@@ -26,6 +26,7 @@ import {
 	type RenderInput,
 	type VerifyResult,
 } from '../src/index.js';
+import { responseBody, substitute, type MockResponse } from './helpers/mock-response.js';
 
 // ---------------------------------------------------------------------------
 // Contract format 3 (README of poli-page/api-contract)
@@ -49,14 +50,6 @@ interface SdkCall {
 	method: string;
 	args: readonly unknown[];
 	cancelAfterMs?: number;
-}
-
-interface MockResponse {
-	status: number;
-	headers?: Readonly<Record<string, string>>;
-	json?: unknown;
-	text?: string;
-	base64?: string;
 }
 
 interface MockFault {
@@ -289,32 +282,6 @@ function normalizeError(err: unknown): NormalizedError {
 }
 
 // ---------------------------------------------------------------------------
-// Placeholders: {{mock}}, {{httpDate+N}}
-// ---------------------------------------------------------------------------
-
-function substitute(value: unknown, mock: string): unknown {
-	if (typeof value === 'string') {
-		return value.replace(/\{\{([^}]*)\}\}/g, (_match, name: string) => {
-			if (name === 'mock') return mock;
-			const date = /^httpDate\+(\d+)$/.exec(name);
-			if (date) {
-				// An HTTP-date has whole seconds: round to the nearest one.
-				const at = Date.now() + Number(date[1]) * 1000;
-				return new Date(Math.round(at / 1000) * 1000).toUTCString();
-			}
-			throw new Error(`Unknown contract placeholder {{${name}}}`);
-		});
-	}
-	if (Array.isArray(value)) return value.map((item) => substitute(item, mock));
-	if (typeof value === 'object' && value !== null) {
-		return Object.fromEntries(
-			Object.entries(value).map(([key, item]) => [key, substitute(item, mock)]),
-		);
-	}
-	return value;
-}
-
-// ---------------------------------------------------------------------------
 // Mock server
 // ---------------------------------------------------------------------------
 
@@ -337,14 +304,9 @@ function answer(res: ServerResponse, step: MockResponse, origin: string): void {
 	const headers = substitute(step.headers ?? {}, origin) as Record<string, string>;
 	const hasHeader = (name: string) =>
 		Object.keys(headers).some((key) => key.toLowerCase() === name);
-	let body: string | Buffer | undefined;
-	if (step.json !== undefined) {
-		body = JSON.stringify(substitute(step.json, origin));
-		if (!hasHeader('content-type')) headers['content-type'] = 'application/json';
-	} else if (step.text !== undefined) {
-		body = step.text;
-	} else if (step.base64 !== undefined) {
-		body = Buffer.from(step.base64, 'base64');
+	const body = responseBody(step, origin);
+	if (step.json !== undefined && !hasHeader('content-type')) {
+		headers['content-type'] = 'application/json';
 	}
 	res.writeHead(step.status, headers);
 	res.end(body);
