@@ -357,7 +357,7 @@ Node.js 20.18 or later.
 
 ## Testing
 
-`npm test` runs the unit tests. CI also runs `tests/contract.test.ts` against the [Poli Page API contract](https://github.com/poli-page/api-contract), pinned by commit in `api-contract.pin`: every SDK case of `contract.json` runs against a local mock server. To run it locally, download that version's `contract.json` and run `POLI_CONTRACT=<path to contract.json> npm test`. Case ids allowed to fail are listed, with the reason, in `tests/contract-skip.json`.
+`npm test` runs the unit tests and `tests/contract.test.ts`, which checks the SDK against the [Poli Page API contract](https://github.com/poli-page/api-contract) pinned by commit in `api-contract.pin`: every SDK case of `contract.json` runs against a local mock server, and every case must pass. Download the `contract.json` of the pinned commit and run `POLI_CONTRACT=<path to contract.json> npm test`; without `POLI_CONTRACT` the run fails.
 
 ## License
 

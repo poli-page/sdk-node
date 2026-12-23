@@ -18,7 +18,8 @@ Upgrade steps for breaking changes are on the docs site's [migration page](https
 
 ### Changed
 
-- CI and release workflows pin the API contract v0.26.0-dev.1. The route `POST /v1/projects/:project/uploads` and the publish route are not exposed by this SDK.
+- CI and release workflows pin the API contract v0.29.0-dev.2 (contract format 3). The route `POST /v1/projects/:project/uploads` and the publish route are not exposed by this SDK.
+- The contract tests require every SDK case of the pinned contract to pass: the list of cases allowed to fail is gone, and `npm test` fails when `POLI_CONTRACT` is not set.
 
 ## [0.19.0] - 2026-12-05
 
