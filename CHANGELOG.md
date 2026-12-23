@@ -13,13 +13,13 @@ Upgrade steps for breaking changes are on the docs site's [migration page](https
 - `client.render.preview(input)` returns `{ html, pageCount }`, the paginated HTML of a template, without producing a PDF or storing anything (`POST /v1/preview`). It takes the same input as `render.document`; `pageCount` is read from the `X-Document-Page-Count` header.
 - `client.auth.whoami()` returns `{ auth, key, org }`, the identity of the API key (`GET /v1/me`). New types `Identity`, `IdentityAuth`, `IdentityKey`, `IdentityOrg`, `AuthNamespace` and `AuthRequestOptions`.
 - `deleteAfter` (ISO 8601 or `null`) and `storage` (`'ephemeral' | 'permanent'`, an open set: an unknown value is returned as is) on the document descriptor of `render.document` and `documents.get`. Both read as `null` when the API does not send them. New type `DocumentStorage`.
-- Error codes `SESSION_EXPIRED` (401), `ACCOUNT_DELETION_SCHEDULED` (401, 403), `MFA_ENROLMENT_REQUIRED` (403), `NOT_A_MEMBER` (403), `MISSING_ORG_CONTEXT` (400) and `CLIENT_VERSION_UNSUPPORTED` (426), raised by `auth.whoami`. None is retried.
-- Error codes `PROJECT_TOO_LARGE` (400), `UPLOAD_NOT_FOUND` (404), `UPLOAD_CHECKSUM_MISMATCH` (409) and `UPLOAD_FILE_MISSING` (409), raised by the API when a project is published. None is retried. The SDK has no publish method: it passes the codes through.
+- Error codes `ACCOUNT_DELETION_SCHEDULED` (401), `ORGANIZATION_DELETION_SCHEDULED` (401), `ENVIRONMENT_NOT_FOUND` (404), `STORAGE_ERROR` (500) and `TEMPLATE_HTML_MISSING` (500) in `PoliPageErrorCode`. The two 500 codes are retried, the others are not.
 
 ### Changed
 
-- CI and release workflows pin the API contract v0.29.0-dev.2 (contract format 3). The route `POST /v1/projects/:project/uploads` and the publish route are not exposed by this SDK.
+- CI and release workflows pin the API contract v0.29.0-dev.6 (contract format 4). The route `POST /v1/projects/:project/uploads` and the publish route are not exposed by this SDK.
 - The contract tests require every SDK case of the pinned contract to pass: the list of cases allowed to fail is gone, and `npm test` fails when `POLI_CONTRACT` is not set.
+- `npm test` also runs the census of the pinned contract: it fails when a public method, param or error code is missing from the SDK or absent from the contract. It needs git, Python 3.9 or later and the network.
 
 ## [0.19.0] - 2026-12-05
 

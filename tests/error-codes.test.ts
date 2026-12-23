@@ -75,12 +75,14 @@ const render = (c: PoliPage) => c.render.pdf({ project: 'p', template: 't', data
 
 describe('API error code propagation', () => {
 	it.each([
+		[401, 'ORGANIZATION_DELETION_SCHEDULED'],
 		[403, 'ORGANIZATION_CANCELLED'],
 		[410, 'ORGANIZATION_PURGED'],
 		[403, 'ORGANIZATION_PAYMENT_GRACE'],
 		[503, 'ORGANIZATION_MIGRATING'],
 		[403, 'ENVIRONMENT_PROTECTED'],
 		[400, 'ENVIRONMENT_MISMATCH'],
+		[404, 'ENVIRONMENT_NOT_FOUND'],
 		[404, 'PROJECT_NOT_FOUND'],
 		[404, 'PROJECT_NOT_IN_ENVIRONMENT'],
 		[404, 'TEMPLATE_NOT_FOUND'],
@@ -93,6 +95,8 @@ describe('API error code propagation', () => {
 		[429, 'QUOTA_EXCEEDED'],
 		[429, 'OVERAGE_CAP_EXCEEDED'],
 		[429, 'RATE_LIMIT_EXCEEDED'],
+		[500, 'STORAGE_ERROR'],
+		[500, 'TEMPLATE_HTML_MISSING'],
 		[502, 'STORAGE_ACCESS_DENIED'],
 		[503, 'PUBLISH_IN_PROGRESS'],
 		[504, 'RENDER_TIMEOUT'],

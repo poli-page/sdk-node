@@ -29,7 +29,7 @@ export async function installCensus(pinPath: string, contractPath: string): Prom
 	);
 	const git = (...args: string[]) => execute('git', args, { cwd: directory, env });
 	await git('init', '-q');
-	await git('fetch', '-q', '--depth=1', MIRROR, commit!);
+	await git('fetch', '-q', '--depth=1', MIRROR, commit);
 	await git('checkout', '-q', 'FETCH_HEAD', '--', 'census');
 
 	await execute(WINDOWS ? 'python' : 'python3', ['-m', 'venv', join(directory, 'venv')]);
