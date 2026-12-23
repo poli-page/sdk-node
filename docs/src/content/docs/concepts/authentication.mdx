@@ -4,6 +4,8 @@ description: How the Poli Page SDK authenticates with the API using a key that b
 ---
 
 import ApiKeyCallout from '@preset/components/ApiKeyCallout.astro';
+import { Code } from '@astrojs/starlight/components';
+import client from '@examples/docs/client.ts?raw';
 
 The Poli Page Node.js SDK authenticates every request with a bearer token. A key belongs to exactly one environment of your organization; the API resolves the environment from the key and renders the project's copy published there.
 
@@ -35,21 +37,13 @@ A render uses the project's copy published in the key's environment, so publish 
 
 Pass the key to the client constructor:
 
-```ts
-const client = new PoliPage({ apiKey: process.env.POLI_PAGE_API_KEY! });
-```
+<Code code={client} lang="ts" />
 
 The SDK never reads `process.env.POLI_PAGE_API_KEY` implicitly. You always pass the key in.
 
 ## Example
 
-```ts
-import { PoliPage } from '@poli-page/sdk';
-
-const client = new PoliPage({
-  apiKey: process.env.POLI_PAGE_API_KEY!,
-});
-```
+<Code code={client} lang="ts" />
 
 ## See also
 - [Configuration](../configuration/)

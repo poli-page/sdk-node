@@ -3,17 +3,15 @@ title: Render input
 description: Every render method takes one input type, a project and template by slug, rendered from the copy published in the key's environment.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import renderPdf from '@examples/render-pdf.ts?raw';
+import renderOptions from '@examples/docs/render-options.ts?raw';
+
 Every render method (`render.pdf`, `render.pdfStream`, `render.document`, and the `renderToFile` helper) takes the same input type, `RenderInput`: a project and one of its templates, by slug, plus the `data` that fills the template.
 
 ## The input
 
-```ts
-const pdf = await client.render.pdf({
-  project: 'billing',
-  template: 'invoice',
-  data: { invoiceNumber: 'INV-001', total: 1280 },
-});
-```
+<Code code={renderPdf} lang="ts" />
 
 - `project`, `template`, `data` — required.
 - `format`, `orientation`, `locale`, `metadata` — optional; an unset field is not sent.
@@ -29,20 +27,7 @@ Templates live in your project, so anyone with dashboard access can edit and pub
 
 ## Example
 
-```ts
-import { PoliPage } from '@poli-page/sdk';
-
-const client = new PoliPage({ apiKey: process.env.POLI_PAGE_API_KEY! });
-
-const invoicePdf = await client.render.pdf({
-  project: 'billing',
-  template: 'invoice',
-  data: { invoiceNumber: 'INV-001', total: 1280 },
-  format: 'A4',
-  locale: 'en-US',
-  metadata: { customerId: 'cust_123' },
-});
-```
+<Code code={renderOptions} lang="ts" />
 
 ## See also
 - [Output handling](../output-handling/)

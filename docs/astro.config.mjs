@@ -19,6 +19,10 @@ import { withTheme } from './src/preset/theme/with-theme.js';
 // shared CSS path (`@preset/styles/poli-page.css`).
 const presetRoot = fileURLToPath(new URL('./src/preset', import.meta.url));
 
+// Pages show the repository's examples as `@examples/<file>?raw`, which
+// tests/docs-examples.test.ts type-checks and runs.
+const examplesRoot = fileURLToPath(new URL('../examples', import.meta.url));
+
 // The page-set lint, with the SDK profile (the default). It goes in both places:
 // `markdown.processor` lints `.md` pages, `mdx()` lints `.mdx` pages.
 const lint = [enforcePageShape, canonicalSlugs];
@@ -36,7 +40,7 @@ export default defineConfig({
   redirects: { '/': '/sdk-node/getting-started/install/' },
   vite: {
     resolve: {
-      alias: { '@preset': presetRoot },
+      alias: { '@preset': presetRoot, '@examples': examplesRoot },
     },
   },
   markdown: {

@@ -31,6 +31,7 @@ Requires Node.js 20.18 or later.
 
 Set `POLI_PAGE_API_KEY` to a `sandbox` key of a fresh organization (`pp_sandbox_…`, see [Authentication & environments](#authentication--environments)), then:
 
+<!-- example: examples/docs/quick-start.ts -->
 ```ts
 import { PoliPage } from '@poli-page/sdk';
 
@@ -57,18 +58,28 @@ Every organization gets a `getting-started` project, published into its `sandbox
 
 There is no version to pick: a render uses the project's copy published in the API key's environment. For your own templates, publish the project to the environment of the key you render with, then swap the slugs:
 
+<!-- example: examples/render-pdf.ts -->
 ```ts
+// Demonstrates: client.render.pdf(input) — PDF bytes in memory.
+import { PoliPage } from '@poli-page/sdk';
+
+const client = new PoliPage({ apiKey: process.env.POLI_PAGE_API_KEY! });
+
 const pdf = await client.render.pdf({
   project: 'billing',
   template: 'invoice',
   data: { invoiceNumber: 'INV-001', total: 1280 },
 });
+
+// `pdf` is a Uint8Array of PDF bytes.
+console.log(`Rendered ${pdf.byteLength} bytes`);
 ```
 
 To preview a template or render inline HTML while you design it, use the playground: https://play.poli.page. The API and this SDK render published templates only.
 
 ### Write a PDF to disk
 
+<!-- example: examples/docs/quick-start-to-file.ts -->
 ```ts
 import { PoliPage } from '@poli-page/sdk';
 import { renderToFile } from '@poli-page/sdk/node';
@@ -97,21 +108,37 @@ First run prompts for a `sandbox` key (`pp_sandbox_…`) and saves it to `.env`.
 
 ### Stream — for large PDFs or piping to S3 / HTTP responses
 
+<!-- example: examples/render-pdf-stream.ts -->
 ```ts
+// Demonstrates: client.render.pdfStream(input) — a ReadableStream of PDF bytes.
+import { PoliPage } from '@poli-page/sdk';
+
+const client = new PoliPage({ apiKey: process.env.POLI_PAGE_API_KEY! });
+
 const stream = await client.render.pdfStream({
   project: 'billing',
   template: 'invoice',
-  data: { invoiceNumber: 'INV-001' },
+  data: { invoiceNumber: 'INV-001', total: 1280 },
 });
-// stream is a ReadableStream<Uint8Array>
-await s3.upload({ Bucket: 'invoices', Key: 'INV-001.pdf', Body: stream }).promise();
+
+// Pipe directly to an HTTP response or upload destination — bounded memory.
+// In a Fastify route handler:
+//   return reply.send(stream);
+const reader = stream.getReader();
+const { value: firstChunk } = await reader.read();
+console.log(`First chunk: ${firstChunk?.byteLength ?? 0} bytes`);
 ```
 
 ## Working with stored documents
 
 Every render produces a stored document, accessible via `documentId` for later download or thumbnails. `render.pdf` and `render.pdfStream` are conveniences that chain a presigned-URL fetch internally to return bytes; `render.document` returns just the descriptor (skip the auto-download when you'll fetch the bytes later).
 
+<!-- example: examples/docs/stored-documents.ts -->
 ```ts
+import { PoliPage } from '@poli-page/sdk';
+
+const client = new PoliPage({ apiKey: process.env.POLI_PAGE_API_KEY! });
+
 // 1. Render and store
 const doc = await client.render.document({
   project: 'billing',
@@ -122,17 +149,17 @@ const doc = await client.render.document({
 // doc.documentId, doc.pageCount, doc.sizeBytes, doc.presignedPdfUrl, doc.metadata, ...
 
 // 2. Save doc.documentId in your database
-await db.invoices.update({ id: 'INV-001' }, { documentId: doc.documentId });
+const { documentId } = doc;
 
 // 3. Later, fetch a fresh presigned URL + download
-const fresh = await client.documents.get(doc.documentId);
+const fresh = await client.documents.get(documentId);
 const pdf = await fresh.downloadPdf();
 
 // 4. Generate thumbnails
-const thumbs = await client.documents.thumbnails(doc.documentId, { width: 320, format: 'png' });
+const thumbs = await client.documents.thumbnails(documentId, { width: 320, format: 'png' });
 
 // 5. When done, soft-delete
-await client.documents.delete(doc.documentId);
+await client.documents.delete(documentId);
 ```
 
 The presigned URL has a 15-minute TTL. If `downloadPdf()` fails with `code: 'DOWNLOAD_FAILED'` (HTTP 403 from S3), call `documents.get(id)` to refresh and retry. `DOWNLOAD_FAILED` is never retryable, whatever the storage status: the SDK does not retry it and `isRetryable()` is `false`.
@@ -141,7 +168,12 @@ The presigned URL has a 15-minute TTL. If `downloadPdf()` fails with `code: 'DOW
 
 `client.render.preview(input)` takes the same input as `render.document` and returns the paginated HTML and its page count, without producing a PDF or storing anything (`POST /v1/preview`). To read the HTML of a document you already rendered, use `client.documents.preview(id)`.
 
+<!-- example: examples/docs/render-preview.ts -->
 ```ts
+import { PoliPage } from '@poli-page/sdk';
+
+const client = new PoliPage({ apiKey: process.env.POLI_PAGE_API_KEY! });
+
 const { html, pageCount } = await client.render.preview({
   project: 'billing',
   template: 'invoice',
@@ -153,17 +185,22 @@ const { html, pageCount } = await client.render.preview({
 
 Poli Page records the SHA-256 of every PDF it renders (`doc.sha256`, `null` for a document rendered before hashes were recorded). Two questions can be answered from it: what did Poli Page generate, and is this file one of those documents.
 
+<!-- example: examples/docs/document-integrity.ts -->
 ```ts
+import { PoliPage } from '@poli-page/sdk';
 import { verifyFile } from '@poli-page/sdk/node';
 
+const client = new PoliPage({ apiKey: process.env.POLI_PAGE_API_KEY! });
+
 // The proof of a document's generation, also for a deleted or expired one
-const { proof, jws } = await client.documents.proof(doc.documentId);
+const { proof, jws } = await client.documents.proof('doc_abc123');
 // proof.hashes.pdfSha256, proof.document.state ('available', 'deleted', 'expired'), ...
 
 // Which documents have this PDF? Hashed locally, never uploaded
+const pdfBytes = await (await client.documents.get('doc_abc123')).downloadPdf();
 const { matches } = await client.documents.verifyBytes(pdfBytes); // edge runtimes too
 const fromDisk = await verifyFile(client, './invoices/INV-001.pdf'); // read as a stream
-const byHash = await client.documents.verify(sha256);
+const byHash = await client.documents.verify(proof.hashes.pdfSha256);
 // matches: [] when no document has this hash
 ```
 
@@ -191,7 +228,12 @@ Standard and service keys share this one format. Every key hits the same endpoin
 
 `client.auth.whoami()` returns who a key is (`GET /v1/me`), which also makes a cheap check that the key is valid:
 
+<!-- example: examples/docs/whoami.ts -->
 ```ts
+import { PoliPage } from '@poli-page/sdk';
+
+const client = new PoliPage({ apiKey: process.env.POLI_PAGE_API_KEY! });
+
 const { auth, key, org } = await client.auth.whoami();
 // auth.mode ('api-key' | 'session'), auth.environment, auth.keyType ('standard' | 'service'), auth.projects, ...
 // key.name, key.preview ('pp_sandbox_3f9a...d7e8'), key.lastUsedAt; org.slug, org.tier
@@ -236,18 +278,21 @@ const { auth, key, org } = await client.auth.whoami();
 
 The SDK throws a single error type, `PoliPageError`, for every failure (API errors, network failures, timeouts, caller cancellation, download failures, a 2xx answer that is not JSON (`invalid_response`), a file `renderToFile` cannot write or `verifyFile` cannot read (`io_error`)):
 
+<!-- example: examples/docs/error-handling.ts -->
 ```ts
 import { PoliPage, PoliPageError } from '@poli-page/sdk';
 
+const client = new PoliPage({ apiKey: process.env.POLI_PAGE_API_KEY! });
+
 try {
-  await client.render.pdf({ ... });
+  await client.render.pdf({ project: 'billing', template: 'invoice', data: {} });
 } catch (err) {
   if (err instanceof PoliPageError) {
-    if (err.isAuthError())       return refreshCredentials();
-    if (err.isRateLimitError())  return queueForLater();
+    if (err.isAuthError())       console.error('Check the API key');
+    if (err.isRateLimitError())  console.error('Rate limited: queue for later');
     if (err.isValidationError()) console.error('Bad input:', err.message);
     if (err.isNetworkError())    console.error('Network/timeout');
-    if (err.isRetryable())       /* SDK already retried up to maxRetries */;
+    if (err.isRetryable())       console.error('The SDK already retried up to maxRetries');
     console.error(err.code, err.status, err.requestId);
   }
   throw err;
@@ -260,20 +305,23 @@ try {
 
 For lifecycle and billing failures, route the user to actionable messages rather than treating them as opaque errors:
 
+<!-- example: examples/docs/error-codes.ts -->
 ```ts
+import { PoliPage, PoliPageError } from '@poli-page/sdk';
+
+const client = new PoliPage({ apiKey: process.env.POLI_PAGE_API_KEY! });
+
 try {
-  await client.render.document({ ... });
+  await client.render.document({ project: 'billing', template: 'invoice', data: {} });
 } catch (err) {
-  if (err instanceof PoliPageError) {
-    if (err.code === 'ORGANIZATION_PAYMENT_GRACE') return showBanner('Subscription has unpaid invoices.');
-    if (err.code === 'ORGANIZATION_CANCELLED')     return showBanner('Subscription cancelled — service is read-only.');
-    if (err.code === 'ORGANIZATION_PURGED')        return showBanner('Organization has been purged.');
-    if (err.code === 'PROJECT_NOT_IN_ENVIRONMENT') return showBanner('Publish the project to this key\'s environment.');
-    if (err.code === 'DOCUMENT_NOT_FOUND')         return show404();
-    if (err.code === 'DOCUMENT_GONE')              return show410();   // document was deleted or expired
-    // ... existing predicate-based handling above ...
-  }
-  throw err;
+  if (!(err instanceof PoliPageError)) throw err;
+  if (err.code === 'ORGANIZATION_PAYMENT_GRACE')      console.warn('Subscription has unpaid invoices.');
+  else if (err.code === 'ORGANIZATION_CANCELLED')     console.warn('Subscription cancelled — service is read-only.');
+  else if (err.code === 'ORGANIZATION_PURGED')        console.warn('Organization has been purged.');
+  else if (err.code === 'PROJECT_NOT_IN_ENVIRONMENT') console.warn('Publish the project to this key\'s environment.');
+  else if (err.code === 'DOCUMENT_NOT_FOUND')         console.warn('Show a 404');
+  else if (err.code === 'DOCUMENT_GONE')              console.warn('Show a 410'); // document was deleted or expired
+  else throw err; // ... or the predicate-based handling above
 }
 ```
 
@@ -283,17 +331,34 @@ try {
 
 Pass an `AbortSignal` to cancel a render in flight:
 
+<!-- example: examples/docs/cancel-render.ts -->
 ```ts
-const controller = new AbortController();
-setTimeout(() => controller.abort(), 5000);
+import { PoliPage } from '@poli-page/sdk';
 
-const pdf = await client.render.pdf({ ..., signal: controller.signal });
+const client = new PoliPage({ apiKey: process.env.POLI_PAGE_API_KEY! });
+
+const controller = new AbortController();
+const timer = setTimeout(() => controller.abort(), 5000);
+
+const pdf = await client.render.pdf({
+  project: 'billing',
+  template: 'invoice',
+  data: { invoiceNumber: 'INV-001' },
+  signal: controller.signal,
+});
+clearTimeout(timer);
 ```
 
 The `documents` methods take the signal as a last argument:
 
+<!-- example: examples/docs/cancel-document-get.ts -->
 ```ts
-const doc = await client.documents.get(documentId, { signal: controller.signal });
+import { PoliPage } from '@poli-page/sdk';
+
+const client = new PoliPage({ apiKey: process.env.POLI_PAGE_API_KEY! });
+const controller = new AbortController();
+
+const doc = await client.documents.get('doc_abc123', { signal: controller.signal });
 ```
 
 When the signal aborts, the SDK throws `PoliPageError` with `code: 'aborted'`.
@@ -302,13 +367,16 @@ When the signal aborts, the SDK throws `PoliPageError` with `code: 'aborted'`.
 
 Hooks fire at well-defined points. They are sync, optional, and never break the request:
 
+<!-- example: examples/docs/observability.ts -->
 ```ts
+import { PoliPage } from '@poli-page/sdk';
+
 const client = new PoliPage({
   apiKey: process.env.POLI_PAGE_API_KEY!,
-  onRequest:  ({ method, url, attempt })           => log.debug({ method, url, attempt }),
-  onResponse: ({ status, requestId, durationMs })  => metrics.histogram('poli.duration', durationMs),
-  onRetry:    ({ attempt, delayMs, reason })       => log.warn(`retry ${attempt} after ${delayMs}ms: ${reason.code}`),
-  onError:    (err)                                => sentry.captureException(err),
+  onRequest:  ({ method, url, attempt })          => console.debug({ method, url, attempt }),
+  onResponse: ({ status, requestId, durationMs }) => console.log(`${status} ${requestId} ${durationMs}ms`),
+  onRetry:    ({ attempt, delayMs, reason })      => console.warn(`retry ${attempt} after ${delayMs}ms: ${reason.code}`),
+  onError:    (err)                               => console.error(err),
 });
 ```
 
