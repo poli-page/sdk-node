@@ -15,10 +15,10 @@
  *
  * Locally: `POLI_CONTRACT=/path/to/contract.json npm test`. A missing contract is an error.
  */
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -708,7 +708,7 @@ describe('API contract', () => {
 
 describe('API surface census', () => {
 	const root = resolve(__dirname, '..');
-	/** The first run fetches the census and installs its grammars. */
+	/** Every run fetches the census and installs its grammars into a new temporary directory. */
 	const INSTALL_TIMEOUT_MS = 180_000;
 	let census: Census;
 
@@ -718,9 +718,28 @@ describe('API surface census', () => {
 
 	afterAll(() => census?.remove());
 
+	it('leaves no temporary directory when the install fails', async () => {
+		const sandbox = await mkdtemp(join(tmpdir(), 'poli-failed-install-'));
+		try {
+			const temp = join(sandbox, 'tmp');
+			await mkdir(temp);
+			// git refuses this ref before it reaches the network.
+			const pin = join(sandbox, 'api-contract.pin');
+			await writeFile(pin, 'not..a-ref v0.0.0\n');
+			// `os.tmpdir()` reads TMPDIR, or TEMP on Windows.
+			vi.stubEnv('TMPDIR', temp);
+			vi.stubEnv('TEMP', temp);
+			await expect(installCensus(pin, contractPath)).rejects.toThrow('not..a-ref');
+			expect(await readdir(temp)).toEqual([]);
+		} finally {
+			vi.unstubAllEnvs();
+			await rm(sandbox, { recursive: true, force: true });
+		}
+	});
+
 	it('finds no missing and no extra method, param or error code', async () => {
 		expect(await census.run(root)).toEqual([]);
-	});
+	}, CASE_TIMEOUT_MS);
 
 	it('fails on a public method the contract does not have', async () => {
 		const copy = await mkdtemp(join(tmpdir(), 'poli-fake-method-'));
@@ -737,5 +756,5 @@ describe('API surface census', () => {
 		} finally {
 			await rm(copy, { recursive: true, force: true });
 		}
-	});
+	}, CASE_TIMEOUT_MS);
 });

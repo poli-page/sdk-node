@@ -28,14 +28,20 @@ export async function installCensus(pinPath: string, contractPath: string): Prom
 		Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')),
 	);
 	const git = (...args: string[]) => execute('git', args, { cwd: directory, env });
-	await git('init', '-q');
-	await git('fetch', '-q', '--depth=1', MIRROR, commit);
-	await git('checkout', '-q', 'FETCH_HEAD', '--', 'census');
-
-	await execute(WINDOWS ? 'python' : 'python3', ['-m', 'venv', join(directory, 'venv')]);
 	const python = join(directory, 'venv', ...(WINDOWS ? ['Scripts', 'python.exe'] : ['bin', 'python']));
-	const requirements = join(directory, 'census', 'requirements.txt');
-	await execute(python, ['-m', 'pip', 'install', '-q', '--require-hashes', '-r', requirements]);
+	const remove = () => rm(directory, { recursive: true, force: true });
+	try {
+		await git('init', '-q');
+		await git('fetch', '-q', '--depth=1', MIRROR, commit);
+		await git('checkout', '-q', 'FETCH_HEAD', '--', 'census');
+
+		await execute(WINDOWS ? 'python' : 'python3', ['-m', 'venv', join(directory, 'venv')]);
+		const requirements = join(directory, 'census', 'requirements.txt');
+		await execute(python, ['-m', 'pip', 'install', '-q', '--require-hashes', '-r', requirements]);
+	} catch (err) {
+		await remove();
+		throw err;
+	}
 
 	return {
 		async run(root) {
@@ -52,6 +58,6 @@ export async function installCensus(pinPath: string, contractPath: string): Prom
 				return stdout.trim().split(/\r?\n/);
 			}
 		},
-		remove: () => rm(directory, { recursive: true, force: true }),
+		remove,
 	};
 }
