@@ -3,6 +3,9 @@ title: Configuration
 description: Per-client options for timeouts, retries, and observability hooks.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import configuration from '@examples/docs/configuration.ts?raw';
+
 The `PoliPage` constructor accepts an options object. Every field is optional except `apiKey`. Defaults match the canonical SDK behavior shared by every Poli Page SDK.
 
 ## Available options
@@ -16,18 +19,7 @@ The `PoliPage` constructor accepts an options object. Every field is optional ex
 
 ## Example
 
-```ts
-import { PoliPage } from '@poli-page/sdk';
-
-const client = new PoliPage({
-  apiKey: process.env.POLI_PAGE_API_KEY!,
-  timeout: 30_000,
-  maxRetries: 3,
-  retryDelay: 250,
-  onRequest: (event) => console.log(`→ ${event.method} ${event.url}`),
-  onResponse: (event) => console.log(`← ${event.status} in ${event.durationMs}ms`),
-});
-```
+<Code code={configuration} lang="ts" />
 
 ## See also
 - [Authentication](../authentication/)

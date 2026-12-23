@@ -3,18 +3,19 @@ title: Output handling
 description: Receive PDF bytes in memory, as a stream, written to disk, or stored server-side.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import renderPdf from '@examples/render-pdf.ts?raw';
+import renderPdfStream from '@examples/render-pdf-stream.ts?raw';
+import renderToFileMinimal from '@examples/docs/render-to-file-minimal.ts?raw';
+import renderDocument from '@examples/render-document.ts?raw';
+import documentRetention from '@examples/docs/document-retention.ts?raw';
+import renderToFile from '@examples/render-to-file.ts?raw';
+
 The SDK gives you four ways to handle a rendered PDF: in-memory bytes, a stream, a write-to-disk helper, or a stored document on the server. Pick the one that matches how your code consumes the output.
 
 ## In-memory (`render.pdf`)
 
-```ts
-const pdf = await client.render.pdf({
-  project: 'billing',
-  template: 'invoice',
-  data: { invoiceNumber: 'INV-001' },
-});
-// pdf: Uint8Array — write, upload, return as-is.
-```
+<Code code={renderPdf} lang="ts" />
 
 Best for documents that fit comfortably in process memory.
 
@@ -22,14 +23,7 @@ Best for documents that fit comfortably in process memory.
 
 For large PDFs or piping straight to an HTTP response or object store, use `pdfStream` and let the SDK keep memory bounded.
 
-```ts
-const stream = await client.render.pdfStream({
-  project: 'billing',
-  template: 'invoice',
-  data: { invoiceNumber: 'INV-001' },
-});
-// stream: ReadableStream<Uint8Array> — pipe to S3, an HTTP response, or any consumer.
-```
+<Code code={renderPdfStream} lang="ts" />
 
 ## Write to file (`renderToFile`)
 
@@ -41,53 +35,23 @@ Before the render, so that a path that cannot be written costs no render, `rende
 
 When the path is a symbolic link, the PDF replaces the file the link points to, and the link stays as it is. An existing file keeps its permission bits, without setuid, setgid or sticky. Because the rename puts a new file in place of the old one, two things are not kept: the file's owner and group (the new file belongs to the user running your process) and hard links (another name for the old file keeps the old content).
 
-```ts
-import { renderToFile } from '@poli-page/sdk/node';
-
-await renderToFile(
-  client,
-  { project: 'billing', template: 'invoice', data: {} },
-  './out.pdf',
-);
-```
+<Code code={renderToFileMinimal} lang="ts" />
 
 ## Server-side storage (`render.document`)
 
 When you want the PDF to live on Poli Page's servers (for later download, preview, or thumbnails), use `render.document`. It returns a descriptor with `documentId`, `presignedPdfUrl`, and a `downloadPdf()` method.
 
-```ts
-const doc = await client.render.document({
-  project: 'billing',
-  template: 'invoice',
-  data: { invoiceNumber: 'INV-001' },
-});
-const pdf = await doc.downloadPdf();
-```
+<Code code={renderDocument} lang="ts" />
 
 `presignedPdfUrl` has a 15-minute TTL. If it expires, call `documents.get(documentId)` to refresh.
 
 The descriptor also says how long the document is kept. `storage` is `ephemeral` or `permanent` (a value the SDK does not know yet is returned as is), and `deleteAfter` is the time the API deletes the document (ISO 8601), or `null` when it is kept until you delete it. Both are `null` when the API is older than 0.26 and does not send them, so `null` alone does not mean the document is kept. An ephemeral document is deleted at `deleteAfter`: if your application needs the PDF, download it right after the render. The SDK never compares `deleteAfter` with its own clock; a document that is already gone raises `PoliPageError` with code `DOCUMENT_GONE` (410).
 
-```ts
-const doc = await client.render.document({ project: 'billing', template: 'invoice', data: {} });
-// doc.storage: 'ephemeral', doc.deleteAfter: '2026-12-27T10:00:00.000Z'
-const pdf = await doc.downloadPdf(); // before deleteAfter, while the document exists
-```
+<Code code={documentRetention} lang="ts" />
 
 ## Example
 
-```ts
-import { PoliPage } from '@poli-page/sdk';
-import { renderToFile } from '@poli-page/sdk/node';
-
-const client = new PoliPage({ apiKey: process.env.POLI_PAGE_API_KEY! });
-
-await renderToFile(
-  client,
-  { project: 'billing', template: 'invoice', data: { invoiceNumber: 'INV-001' } },
-  './invoices/INV-001.pdf',
-);
-```
+<Code code={renderToFile} lang="ts" />
 
 ## See also
 - [Cancellation](../../production/cancellation/)
