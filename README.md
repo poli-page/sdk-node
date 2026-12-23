@@ -433,6 +433,8 @@ curl -fsSL -o /tmp/poli-page-contract.json "https://raw.githubusercontent.com/po
 POLI_CONTRACT=/tmp/poli-page-contract.json npm test
 ```
 
+`tests/docs-examples.test.ts` type-checks every file under `examples/` and runs it against the contract mocks. The snippets of this README are copies of those files, marked `<!-- example: <file> -->`: change the file, then the copy.
+
 ## License
 
 [MIT](LICENSE) © Poli Page
