@@ -10,13 +10,19 @@
  * Every case must pass: the last test compares the ids that passed with the contract's `sdk`
  * cases, so a case that was skipped or left out fails the run.
  *
+ * The census of the same pinned commit (`helpers/census.ts`) then checks that the SDK's public
+ * methods, params and error codes, as `surface.map` names them, are exactly the contract's.
+ *
  * Locally: `POLI_CONTRACT=/path/to/contract.json npm test`. A missing contract is an error.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import {
 	PoliPage,
@@ -26,12 +32,13 @@ import {
 	type RenderInput,
 	type VerifyResult,
 } from '../src/index.js';
+import { installCensus, type Census } from './helpers/census.js';
 
 // ---------------------------------------------------------------------------
-// Contract format 3 (README of poli-page/api-contract)
+// Contract format 4 (README of poli-page/api-contract)
 // ---------------------------------------------------------------------------
 
-const KNOWN_FORMAT_VERSION = 3;
+const KNOWN_FORMAT_VERSION = 4;
 
 /** The client's key when a case sets no `apiKey`. */
 const TEST_API_KEY = 'pp_sandbox_00000000000000000000000000000000';
@@ -696,5 +703,39 @@ describe('API contract', () => {
 		expect([...passed].sort(), 'ids of the cases that passed').toEqual(
 			sdkCases.map((c) => c.id).sort(),
 		);
+	});
+});
+
+describe('API surface census', () => {
+	const root = resolve(__dirname, '..');
+	/** The first run fetches the census and installs its grammars. */
+	const INSTALL_TIMEOUT_MS = 180_000;
+	let census: Census;
+
+	beforeAll(async () => {
+		census = await installCensus(join(root, 'api-contract.pin'), contractPath);
+	}, INSTALL_TIMEOUT_MS);
+
+	afterAll(() => census?.remove());
+
+	it('finds no missing and no extra method, param or error code', async () => {
+		expect(await census.run(root)).toEqual([]);
+	});
+
+	it('fails on a public method the contract does not have', async () => {
+		const copy = await mkdtemp(join(tmpdir(), 'poli-fake-method-'));
+		try {
+			await cp(join(root, 'src'), join(copy, 'src'), { recursive: true });
+			await cp(join(root, 'surface.map'), join(copy, 'surface.map'));
+			const types = join(copy, 'src', 'types.ts');
+			const namespace = 'export interface RenderNamespace {';
+			const source = await readFile(types, 'utf8');
+			await writeFile(types, source.replace(namespace, `${namespace}\n\tfakeMethod(): void;`));
+			expect(await census.run(copy)).toEqual([
+				'RenderNamespace: extra method render.fakeMethod',
+			]);
+		} finally {
+			await rm(copy, { recursive: true, force: true });
+		}
 	});
 });
