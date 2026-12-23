@@ -80,9 +80,14 @@ describe('docs pages', () => {
 describe('examples', () => {
 	it('type-check against the SDK source', () => {
 		const configPath = join(EXAMPLES, 'tsconfig.json');
-		const { config } = ts.readConfigFile(configPath, (path) => ts.sys.readFile(path));
-		const { options, fileNames } = ts.parseJsonConfigFileContent(config, ts.sys, EXAMPLES);
-		const diagnostics = ts.getPreEmitDiagnostics(ts.createProgram(fileNames, options));
+		const { config, error } = ts.readConfigFile(configPath, (path) => ts.sys.readFile(path));
+		const { options, fileNames, errors } = ts.parseJsonConfigFileContent(config, ts.sys, EXAMPLES);
+		// The program knows nothing of the config file's own errors, so they are added here.
+		const diagnostics = [
+			...(error ? [error] : []),
+			...errors,
+			...ts.getPreEmitDiagnostics(ts.createProgram(fileNames, options)),
+		];
 		expect(
 			ts.formatDiagnostics(diagnostics, {
 				getCanonicalFileName: (name) => name,
