@@ -32,7 +32,7 @@ async function run(): Promise<void> {
 
   // 2. Run TypeDoc in JSON mode.
   mkdirSync(dirname(TYPEDOC_JSON), { recursive: true });
-  execSync(`npx typedoc --json ${TYPEDOC_JSON}`, { cwd: REPO_ROOT, stdio: 'inherit' });
+  execSync(`npx typedoc --json "${TYPEDOC_JSON}"`, { cwd: REPO_ROOT, stdio: 'inherit' });
   const td = JSON.parse(readFileSync(TYPEDOC_JSON, 'utf8')) as TdNode;
 
   // 3. Build each page.

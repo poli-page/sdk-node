@@ -742,6 +742,16 @@ describe('API surface census', () => {
 		expect(await census.run(root)).toEqual([]);
 	}, CASE_TIMEOUT_MS);
 
+	it('finds the generated reference and the README covering the contract', async () => {
+		// scripts/ is outside the root tsconfig; loading main.ts writes the reference.
+		await import(/* @vite-ignore */ join(root, 'scripts', 'extract-api', 'main.ts'));
+		expect(await census.docs(root)).toEqual([]);
+
+		const page = join('docs', 'src', 'content', 'docs', 'reference', 'methods', 'auth-whoami.mdx');
+		await rm(join(root, page));
+		expect(await census.docs(root)).toEqual([`${page}: missing (auth.whoami)`]);
+	}, INSTALL_TIMEOUT_MS);
+
 	it('fails on a public method the contract does not have', async () => {
 		const copy = await mkdtemp(join(tmpdir(), 'poli-fake-method-'));
 		try {

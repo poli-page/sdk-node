@@ -168,7 +168,7 @@ The presigned URL has a 15-minute TTL. If `downloadPdf()` fails with `code: 'DOW
 
 `client.render.preview(input)` takes the same input as `render.document` and returns the paginated HTML and its page count, without producing a PDF or storing anything (`POST /v1/preview`). To read the HTML of a document you already rendered, use `client.documents.preview(id)`.
 
-<!-- example: examples/docs/render-preview.ts -->
+<!-- example: examples/render-preview.ts -->
 ```ts
 import { PoliPage } from '@poli-page/sdk';
 
@@ -228,7 +228,7 @@ Standard and service keys share this one format. Every key hits the same endpoin
 
 `client.auth.whoami()` returns who a key is (`GET /v1/me`), which also makes a cheap check that the key is valid:
 
-<!-- example: examples/docs/whoami.ts -->
+<!-- example: examples/auth-whoami.ts -->
 ```ts
 import { PoliPage } from '@poli-page/sdk';
 
@@ -425,7 +425,7 @@ Node.js 20.18 or later.
 
 ## Testing
 
-`npm test` runs the unit tests and `tests/contract.test.ts`, which checks the SDK against the [Poli Page API contract](https://github.com/poli-page/api-contract) pinned by commit in `api-contract.pin`: every SDK case of `contract.json` runs against a local mock server, and every case must pass. It also runs the census of the same commit, which fails when a public method, param or error code is missing from the SDK or absent from the contract; `surface.map` tells it where they are declared. The methods it compares are those of the `render`, `documents` and `auth` namespaces, plus the helpers `surface.map` names (`verifyFile`): other exported functions, such as `renderToFile`, are not checked. The census is fetched from the mirror and installed into a temporary virtual environment, so the run needs git, Python 3.9 or later and the network. Without `POLI_CONTRACT`, the path to that `contract.json`, the run fails (the pre-push hook too). To download the pinned one and run the tests:
+`npm test` runs the unit tests and `tests/contract.test.ts`, which checks the SDK against the [Poli Page API contract](https://github.com/poli-page/api-contract) pinned by commit in `api-contract.pin`: every SDK case of `contract.json` runs against a local mock server, and every case must pass. It also runs the census of the same commit, which fails when a public method, param or error code is missing from the SDK or absent from the contract; `surface.map` tells it where they are declared. The methods it compares are those of the `render`, `documents` and `auth` namespaces, plus the helpers `surface.map` names (`verifyFile`): other exported functions, such as `renderToFile`, are not checked. The same run generates the docs site's reference pages from the contract and runs the mirror's `check-consumer.py docs`, which fails when a method has no page or no example under `examples/` or is not named in this README, when an error code is not on the errors page, or when the pin moved since the last release without a CHANGELOG "Unreleased" entry. That check reads the git history: in a shallow clone, the run first fetches the whole history and the tags from `origin`. The census and the check are fetched from the mirror, and the census is installed into a temporary virtual environment, so the run needs git, Python 3.9 or later and the network. Without `POLI_CONTRACT`, the path to that `contract.json`, the run fails (the pre-push hook too). To download the pinned one and run the tests:
 
 ```bash
 sha=$(cut -d' ' -f1 api-contract.pin)

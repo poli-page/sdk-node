@@ -48,8 +48,8 @@ function locate(td: TdNode, { surface }: Census, method: ReferenceMethod): TdNod
 
 /**
  * The rows of the params table. A method the contract lists with its params shows those, then the
- * local params it takes, each found among the signature's params or the fields of their types.
- * A helper shows its signature's params.
+ * local params it takes, each found among the signature's params or the fields of their types,
+ * and named as the SDK declares it. A helper shows its signature's params.
  */
 function paramRows(
   td: TdNode,
@@ -58,7 +58,7 @@ function paramRows(
   sig: TdSignature | undefined,
 ): ParamRow[] {
   const signature = sig?.parameters ?? [];
-  if (!method.params) return signature.map((p) => paramRow(method.name, p.name, p));
+  if (!method.params) return signature.map((p) => paramRow(method.name, p));
 
   const declared = new Map<string, TdParameter | TdNode>();
   for (const p of signature) {
@@ -75,16 +75,16 @@ function paramRows(
   }
   return [...method.params, ...contract.localParams].flatMap((name) => {
     const declaration = declared.get(name);
-    return declaration ? [paramRow(method.name, name, declaration)] : [];
+    return declaration ? [paramRow(method.name, declaration)] : [];
   });
 }
 
-function paramRow(method: string, name: string, p: TdParameter | TdNode): ParamRow {
+function paramRow(method: string, p: TdParameter | TdNode): ParamRow {
   const description = summaryText(p.comment);
   if (!description) {
-    throw new Error(`extractor: ${method} parameter "${name}" has no description: add a TSDoc comment`);
+    throw new Error(`extractor: ${method} parameter "${p.name}" has no description: add a TSDoc comment`);
   }
-  return { name, type: renderTdType(p.type), required: !p.flags?.isOptional, description };
+  return { name: p.name, type: renderTdType(p.type), required: !p.flags?.isOptional, description };
 }
 
 function renderMethodPage(
@@ -112,7 +112,8 @@ function renderMethodPage(
   const errors = methodErrorCodes(census, method).map((code) => ({ code, when: errorDescription(code) }));
   const errorsBlock = `\n## Errors\n\n${renderErrorTable(errors, '../../errors/')}\n`;
 
-  const descLine = escapeFrontmatter(description);
+  // A JSON string is a YAML string: a colon or a quote of the doc comment stays text.
+  const descLine = JSON.stringify(description.replace(/\n/g, ' ').slice(0, 150));
 
   return `---
 title: ${method.name}
@@ -146,8 +147,4 @@ function renderSignature(displayName: string, sig: TdSignature | undefined): str
     .join(', ');
   const ret = renderTdType(sig?.type);
   return `${displayName}(${params}): ${ret}`;
-}
-
-function escapeFrontmatter(s: string): string {
-  return s.replace(/"/g, '\\"').replace(/\n/g, ' ').slice(0, 150);
 }
