@@ -15,6 +15,7 @@ export type {
 	DocumentsRequestOptions,
 	AuthNamespace,
 	AuthRequestOptions,
+	Diagnostic,
 	Identity,
 	IdentityAuth,
 	IdentityKey,

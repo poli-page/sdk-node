@@ -168,6 +168,16 @@ test('client.documents.verify and verifyBytes return Promise<VerifyResult>', () 
 	void c.documents.verifyBytes(new ArrayBuffer(0));
 });
 
+test('DocumentDescriptor.diagnostics is an optional list of Diagnostic with an open kind', () => {
+	expectTypeOf<DocumentDescriptor['diagnostics']>().toEqualTypeOf<Sdk.Diagnostic[] | undefined>();
+	expectTypeOf<Sdk.Diagnostic>().toEqualTypeOf<{
+		kind: string;
+		message: string;
+		elementId?: string;
+		path?: string;
+	}>();
+});
+
 test('DocumentDescriptor has no version', () => {
 	expectTypeOf<DocumentDescriptor>().not.toHaveProperty('version');
 });

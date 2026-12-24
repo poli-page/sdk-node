@@ -75,6 +75,24 @@ export interface DocumentPreviewResult {
 export type DocumentStorage = 'ephemeral' | 'permanent' | (string & {});
 
 /**
+ * Something the render did without failing, as listed in
+ * `DocumentDescriptor.diagnostics`.
+ */
+export interface Diagnostic {
+	/**
+	 * `clipped`, `missing-asset` or `dropped-font` today. An open set: a value
+	 * the SDK does not know is returned unchanged.
+	 */
+	kind: string;
+	/** Description of what happened. */
+	message: string;
+	/** The element concerned, sent for `clipped`. */
+	elementId?: string;
+	/** The file concerned, sent for `missing-asset` and `dropped-font`. */
+	path?: string;
+}
+
+/**
  * Wire-shape representation of a stored document. The public type
  * `DocumentDescriptor` extends this with a `downloadPdf` method.
  *
@@ -122,6 +140,12 @@ export interface RawDocumentDescriptor {
 	 * unchanged. `null` when the API is older than 0.26 and does not send it.
 	 */
 	storage: DocumentStorage | null;
+	/**
+	 * What the render did silently, such as clipping an element; empty when
+	 * there is nothing to report. Absent when the API does not send it, as on
+	 * `documents.get` or an older API.
+	 */
+	diagnostics?: Diagnostic[];
 	presignedPdfUrl: string;
 	expiresAt: string;
 }
