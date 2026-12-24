@@ -1,7 +1,7 @@
 // Integrations depend on a commit of main, not on a release:
-// `npm install git+https://github.com/poli-page/sdk-node.git#<commit>`. This installs HEAD that
-// way into an empty project and uses what landed there. npm builds the SDK from its dev
-// dependencies on the way: this needs git, npm and the network.
+// `npm install --allow-git=root git+https://github.com/poli-page/sdk-node.git#<commit>`. This
+// installs HEAD that way into an empty project and uses what landed there. npm builds the SDK
+// from its dev dependencies on the way: this needs git, npm and the network.
 
 import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -49,8 +49,9 @@ describe('installing the SDK from a commit', () => {
 			(await execute('git', args, { cwd: root, env })).stdout.trim();
 		version = (JSON.parse(await git('show', 'HEAD:package.json')) as { version: string }).version;
 		const commit = `git+${pathToFileURL(root).href}#${await git('rev-parse', 'HEAD')}`;
+		// npm 12 refuses a git dependency unless told to; npm 10 and 11 need no flag.
 		// On Windows `npm` is a .cmd file, which only a shell runs.
-		await execute('npm', ['install', '--no-audit', '--no-fund', commit], {
+		await execute('npm', ['install', '--allow-git=root', '--no-audit', '--no-fund', commit], {
 			cwd: consumer,
 			env,
 			shell: process.platform === 'win32',

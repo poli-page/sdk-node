@@ -10,7 +10,7 @@ Upgrade steps for breaking changes are on the docs site's [migration page](https
 
 ### Added
 
-- The SDK installs from a commit of `main` (`npm install git+https://github.com/poli-page/sdk-node.git#<commit>`): the install builds it, and `main` carries the next release's version.
+- The SDK installs from a commit of `main` (see "Install" in the README): the install builds it, and `main` carries the next release's version.
 - `client.render.preview(input)` returns `{ html, pageCount }`, the paginated HTML of a template, without producing a PDF or storing anything (`POST /v1/preview`). It takes the same input as `render.document`; `pageCount` is read from the `X-Document-Page-Count` header.
 - `client.auth.whoami()` returns `{ auth, key, org }`, the identity of the API key (`GET /v1/me`). New types `Identity`, `IdentityAuth`, `IdentityKey`, `IdentityOrg`, `AuthNamespace` and `AuthRequestOptions`.
 - `deleteAfter` (ISO 8601 or `null`) and `storage` (`'ephemeral' | 'permanent'`, an open set: an unknown value is returned as is) on the document descriptor of `render.document` and `documents.get`. Both read as `null` when the API does not send them. New type `DocumentStorage`.
