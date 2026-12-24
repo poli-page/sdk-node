@@ -11,7 +11,8 @@
  * cases, so a case that was skipped or left out fails the run.
  *
  * The census of the same pinned commit (`helpers/census.ts`) then checks that the SDK's public
- * methods, params and error codes, as `surface.map` names them, are exactly the contract's.
+ * methods, params and error codes, as `surface.map` names them, are exactly the contract's, and
+ * its docs check that the reference, generated here from the contract, and the README cover them.
  *
  * Locally: `POLI_CONTRACT=/path/to/contract.json npm test`. A missing contract is an error.
  */
@@ -740,6 +741,21 @@ describe('API surface census', () => {
 	it('finds no missing and no extra method, param or error code', async () => {
 		expect(await census.run(root)).toEqual([]);
 	}, CASE_TIMEOUT_MS);
+
+	it('finds the generated reference and the README covering the contract', async () => {
+		// scripts/ is outside the root tsconfig; loading main.ts writes the reference.
+		await import(/* @vite-ignore */ join(root, 'scripts', 'extract-api', 'main.ts'));
+		expect(await census.docs(root)).toEqual([]);
+
+		const page = join('docs', 'src', 'content', 'docs', 'reference', 'methods', 'auth-whoami.mdx');
+		const mdx = await readFile(join(root, page));
+		await rm(join(root, page));
+		try {
+			expect(await census.docs(root)).toEqual([`${page}: missing (auth.whoami)`]);
+		} finally {
+			await writeFile(join(root, page), mdx);
+		}
+	}, INSTALL_TIMEOUT_MS);
 
 	it('fails on a public method the contract does not have', async () => {
 		const copy = await mkdtemp(join(tmpdir(), 'poli-fake-method-'));

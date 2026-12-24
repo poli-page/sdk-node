@@ -1,7 +1,8 @@
-// The census of the API contract mirror (`census/census.py`): it compares the SDK's public
-// methods, params and error codes with contract.json, both ways. It is fetched at the commit
-// `api-contract.pin` names, and its grammars are installed into a temporary virtual
-// environment: this needs git, Python 3.9+ and the network.
+// The two checks of the API contract mirror. The census (`census/census.py`) compares the SDK's
+// public methods, params and error codes with contract.json, both ways. `check-consumer.py docs`
+// checks that the docs cover them. Both are fetched at the commit `api-contract.pin` names, and the
+// census's grammars are installed into a temporary virtual environment: this needs git, Python 3.9+
+// and the network.
 
 import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -18,6 +19,8 @@ const WINDOWS = process.platform === 'win32';
 export interface Census {
 	/** Runs the census on the SDK at `root`, with its `surface.map`: one line per problem. */
 	run(root: string): Promise<string[]>;
+	/** Runs `check-consumer.py docs` on the SDK at `root`: one line per problem. */
+	docs(root: string): Promise<string[]>;
 	remove(): Promise<void>;
 }
 
@@ -26,14 +29,15 @@ export async function installCensus(pinPath: string, contractPath: string): Prom
 	const directory = await mkdtemp(join(tmpdir(), 'poli-census-'));
 	const env = envWithout(/^GIT_/);
 	const git = (...args: string[]) => execute('git', args, { cwd: directory, env });
+	const system = WINDOWS ? 'python' : 'python3';
 	const python = join(directory, 'venv', ...(WINDOWS ? ['Scripts', 'python.exe'] : ['bin', 'python']));
 	const remove = () => rm(directory, { recursive: true, force: true });
 	try {
 		await git('init', '-q');
 		await git('fetch', '-q', '--depth=1', MIRROR, commit);
-		await git('checkout', '-q', 'FETCH_HEAD', '--', 'census');
+		await git('checkout', '-q', 'FETCH_HEAD', '--', 'census', 'check-consumer.py');
 
-		await execute(WINDOWS ? 'python' : 'python3', ['-m', 'venv', join(directory, 'venv')]);
+		await execute(system, ['-m', 'venv', join(directory, 'venv')]);
 		const requirements = join(directory, 'census', 'requirements.txt');
 		await execute(python, ['-m', 'pip', 'install', '-q', '--require-hashes', '-r', requirements]);
 	} catch (err) {
@@ -41,20 +45,34 @@ export async function installCensus(pinPath: string, contractPath: string): Prom
 		throw err;
 	}
 
+	const problems = async (interpreter: string, args: string[], root: string) => {
+		try {
+			await execute(interpreter, args, {
+				cwd: root,
+				env: { ...env, POLI_CONTRACT: resolve(contractPath) },
+			});
+			return [];
+		} catch (err) {
+			// Exit 1 lists the problems on stdout; with nothing there, the script itself failed.
+			const { code, stdout } = err as { code?: unknown; stdout?: string };
+			if (code !== 1 || !stdout) throw err;
+			return stdout.trim().split(/\r?\n/);
+		}
+	};
+
 	return {
-		async run(root) {
-			try {
-				await execute(python, [join(directory, 'census', 'census.py')], {
-					cwd: root,
-					env: { ...process.env, POLI_CONTRACT: resolve(contractPath) },
-				});
-				return [];
-			} catch (err) {
-				// Exit 1 lists the problems on stdout; with nothing there, the script itself failed.
-				const { code, stdout } = err as { code?: unknown; stdout?: string };
-				if (code !== 1 || !stdout) throw err;
-				return stdout.trim().split(/\r?\n/);
+		run: (root) => problems(python, [join(directory, 'census', 'census.py')], root),
+		async docs(root) {
+			// The check takes the last release from the newest `vX.Y.Z` tag merged into HEAD: a
+			// CHANGELOG section of a version not tagged yet, as on a release branch, counts as
+			// its unreleased entry. CI checks out a single commit, without history or tags.
+			const inRoot = async (...args: string[]) =>
+				(await execute('git', args, { cwd: root, env })).stdout.trim();
+			if ((await inRoot('rev-parse', '--is-shallow-repository')) === 'true') {
+				const head = await inRoot('rev-parse', 'HEAD');
+				await inRoot('fetch', '-q', '--unshallow', '--tags', 'origin', head);
 			}
+			return problems(system, [join(directory, 'check-consumer.py'), 'docs'], root);
 		},
 		remove,
 	};

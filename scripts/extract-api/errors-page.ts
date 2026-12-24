@@ -1,8 +1,9 @@
 import { renderErrorTable } from './error-table.js';
+import { errorCodes, type Census } from './contract.js';
 
-// All known error codes raised by the SDK or returned by the API, as defined
-// in src/error.ts. The reference page lists every code; the production/errors
-// narrative explains the common ones.
+// The description of each error code, grouped as the reference page shows them. Which codes exist
+// is the contract's say: `buildErrorsPage` fails on a code without a description, and on a
+// description of no code. The production/errors narrative explains the common ones.
 const SDK_INTERNAL = [
   { code: 'invalid_options', when: 'Constructor options are missing or malformed. Thrown before any HTTP call. Not retryable.' },
   { code: 'network_error',   when: 'TCP/TLS-level failure reaching the API (`Network request failed`; the `fetch` error is the `cause`). Retryable.' },
@@ -17,6 +18,8 @@ const API_AUTH = [
   { code: 'MISSING_API_KEY',  when: '401: no API key in the request. Not retryable.' },
   { code: 'INVALID_API_KEY',  when: '401: the API key is malformed, revoked, or of a deleted environment or a disabled or deleted service account. Not retryable.' },
   { code: 'API_KEY_EXPIRED',  when: '401: the key\'s expiry has passed. Not retryable.' },
+  { code: 'ACCOUNT_DELETION_SCHEDULED', when: '401: a personal key whose owner\'s account deletion is scheduled. Not retryable.' },
+  { code: 'ORGANIZATION_DELETION_SCHEDULED', when: '401: the organization is scheduled for deletion. Not retryable.' },
 ];
 
 const API_ORGANIZATION = [
@@ -36,6 +39,7 @@ const API_NOT_FOUND = [
   { code: 'NOT_FOUND',                  when: '404: generic not found, e.g. a removed route. Not retryable.' },
   { code: 'PROJECT_NOT_FOUND',          when: '404: no project with this slug in the organization. Not retryable.' },
   { code: 'PROJECT_NOT_IN_ENVIRONMENT', when: '404: the project was never published in the key\'s environment, or was removed from it. Not retryable.' },
+  { code: 'ENVIRONMENT_NOT_FOUND',      when: '404: the environment of the request does not exist. Not retryable.' },
   { code: 'TEMPLATE_NOT_FOUND',         when: '404: the template is absent from the environment\'s published copy of the project. Not retryable.' },
   { code: 'DOCUMENT_NOT_FOUND',         when: '404: no stored document matches the supplied id. Not retryable.' },
   { code: 'DOCUMENT_GONE',              when: '410: the document was deleted, or is a sandbox document older than 30 days. Not retryable.' },
@@ -63,6 +67,8 @@ const API_RATE = [
 
 const API_SERVER = [
   { code: 'INTERNAL_ERROR',        when: '500: unexpected server error, or a response body that is not JSON. Retryable.' },
+  { code: 'STORAGE_ERROR',         when: '500: the API could not look up the organization\'s storage. Retryable.' },
+  { code: 'TEMPLATE_HTML_MISSING', when: '500: a render or a preview found the template but not its stored HTML. Retryable.' },
   { code: 'STORAGE_ACCESS_DENIED', when: '502: the organization\'s own storage bucket refuses access. Not retryable: restore the bucket role, then call again.' },
   { code: 'PUBLISH_IN_PROGRESS',   when: '503: the project is being published into this environment; honours `Retry-After`. Retryable.' },
   { code: 'RENDER_TIMEOUT',        when: '504: the engine\'s time budget expired. Retryable.' },
@@ -83,7 +89,15 @@ export function errorDescription(code: string): string {
   return row.when;
 }
 
-export function buildErrorsPage(): string {
+export function buildErrorsPage(census: Census): string {
+  const codes = errorCodes(census);
+  const described = ALL_ROWS.map((r) => r.code);
+  codes.forEach(errorDescription);
+  const unknown = described.filter((code) => !codes.includes(code));
+  if (unknown.length > 0) {
+    throw new Error(`extractor: the contract has no error code ${unknown.join(', ')}: remove it from errors-page.ts`);
+  }
+
   return `---
 title: Errors
 description: All error codes raised by PoliPageError, grouped by source.
