@@ -748,8 +748,13 @@ describe('API surface census', () => {
 		expect(await census.docs(root)).toEqual([]);
 
 		const page = join('docs', 'src', 'content', 'docs', 'reference', 'methods', 'auth-whoami.mdx');
+		const mdx = await readFile(join(root, page));
 		await rm(join(root, page));
-		expect(await census.docs(root)).toEqual([`${page}: missing (auth.whoami)`]);
+		try {
+			expect(await census.docs(root)).toEqual([`${page}: missing (auth.whoami)`]);
+		} finally {
+			await writeFile(join(root, page), mdx);
+		}
 	}, INSTALL_TIMEOUT_MS);
 
 	it('fails on a public method the contract does not have', async () => {

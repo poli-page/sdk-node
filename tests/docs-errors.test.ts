@@ -163,10 +163,11 @@ describe('reference docs', () => {
 		const INPUT = ['project', 'template', 'data', 'metadata', 'format', 'orientation', 'locale'];
 
 		it.each([
-			['render-pdf', [...INPUT, 'signal', 'idempotencyKey']],
+			['render-pdf', [...INPUT, 'signal', 'idempotencyKey'].map((field) => `input.${field}`)],
+			['documents-get', ['id', 'options.signal']],
 			// The contract calls the second argument `thumbnails`; the SDK, `options`.
-			['documents-thumbnails', ['id', 'options', 'signal']],
-			['auth-whoami', ['signal']],
+			['documents-thumbnails', ['id', 'options', 'requestOptions.signal']],
+			['auth-whoami', ['options.signal']],
 			// A helper the contract does not list the params of shows its signature.
 			['documents-verify-bytes', ['bytes', 'options']],
 		])('lists the params of %s', (slug, names) => {
@@ -179,7 +180,10 @@ describe('reference docs', () => {
 			['documents-get', ['DOCUMENT_NOT_FOUND', 'invalid_response'], ['QUOTA_EXCEEDED', 'DOWNLOAD_FAILED']],
 			['documents-delete', ['network_error'], ['invalid_response']],
 			['render-to-file', ['DOWNLOAD_FAILED', 'io_error'], ['DOCUMENT_NOT_FOUND']],
-			['verify-file', ['VALIDATION_ERROR', 'io_error'], ['DOWNLOAD_FAILED']],
+			['documents-verify', ['VALIDATION_ERROR'], ['io_error']],
+			// These two hash the file themselves, so the hash they send is well formed.
+			['documents-verify-bytes', ['network_error'], ['VALIDATION_ERROR', 'io_error']],
+			['verify-file', ['io_error'], ['VALIDATION_ERROR', 'DOWNLOAD_FAILED']],
 		])('lists on %s the errors it can raise', (slug, raised, never) => {
 			const mdx = mdxOf(slug);
 			const listed = (code: string) => mdx.includes(`<code>${code}</code></a>`);

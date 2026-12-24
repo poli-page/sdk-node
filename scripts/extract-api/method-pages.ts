@@ -49,7 +49,8 @@ function locate(td: TdNode, { surface }: Census, method: ReferenceMethod): TdNod
 /**
  * The rows of the params table. A method the contract lists with its params shows those, then the
  * local params it takes, each found among the signature's params or the fields of their types,
- * and named as the SDK declares it. A helper shows its signature's params.
+ * and named as a caller writes it: a field of the param `options` is `options.signal`. A helper
+ * shows its signature's params.
  */
 function paramRows(
   td: TdNode,
@@ -60,13 +61,14 @@ function paramRows(
   const signature = sig?.parameters ?? [];
   if (!method.params) return signature.map((p) => paramRow(method.name, p));
 
-  const declared = new Map<string, TdParameter | TdNode>();
+  const declared = new Map<string, { name: string; declaration: TdParameter | TdNode }>();
   for (const p of signature) {
     const typeName = p.type?.type === 'reference' ? (p.type as { name: string }).name : '';
-    declared.set(surface.params[typeName] ?? p.name, p);
+    declared.set(surface.params[typeName] ?? p.name, { name: p.name, declaration: p });
     const iface = findFirst(td, (n) => n.name === typeName && n.kind === KIND.Interface);
     for (const field of iface?.children ?? []) {
-      if (field.kind === KIND.Property) declared.set(field.name, field);
+      if (field.kind !== KIND.Property) continue;
+      declared.set(field.name, { name: `${p.name}.${field.name}`, declaration: field });
     }
   }
   const missing = method.params.filter((name) => !declared.has(name));
@@ -74,17 +76,17 @@ function paramRows(
     throw new Error(`extractor: ${method.name} does not declare ${missing.join(', ')}`);
   }
   return [...method.params, ...contract.localParams].flatMap((name) => {
-    const declaration = declared.get(name);
-    return declaration ? [paramRow(method.name, declaration)] : [];
+    const found = declared.get(name);
+    return found ? [paramRow(method.name, found.declaration, found.name)] : [];
   });
 }
 
-function paramRow(method: string, p: TdParameter | TdNode): ParamRow {
+function paramRow(method: string, p: TdParameter | TdNode, name = p.name): ParamRow {
   const description = summaryText(p.comment);
   if (!description) {
     throw new Error(`extractor: ${method} parameter "${p.name}" has no description: add a TSDoc comment`);
   }
-  return { name: p.name, type: renderTdType(p.type), required: !p.flags?.isOptional, description };
+  return { name, type: renderTdType(p.type), required: !p.flags?.isOptional, description };
 }
 
 function renderMethodPage(

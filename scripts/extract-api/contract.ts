@@ -124,5 +124,10 @@ export function methodErrorCodes({ contract }: Census, method: ReferenceMethod):
     // An exported function reads or writes a file.
     ...(method.symbol ? ['io_error'] : []),
   ];
-  return [...new Set([...fromApi, ...fromSdk])];
+  // `documents.verify` answers VALIDATION_ERROR to a malformed hash. Its helpers hash the file
+  // themselves, so the hash they send is well formed.
+  const hashes = method.calls === 'documents.verify' && method.name !== method.calls;
+  return [...new Set([...fromApi, ...fromSdk])].filter(
+    (code) => !(hashes && code === 'VALIDATION_ERROR'),
+  );
 }

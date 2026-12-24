@@ -65,8 +65,9 @@ export async function installCensus(pinPath: string, contractPath: string): Prom
 	return {
 		run: (root) => problems(python, [join(directory, 'census', 'census.py')], root),
 		async docs(root) {
-			// The check looks for the last release in the history and the tags, and CI checks
-			// out a single commit.
+			// The check takes the last release from the newest `vX.Y.Z` tag merged into HEAD: a
+			// CHANGELOG section of a version not tagged yet, as on a release branch, counts as
+			// its unreleased entry. CI checks out a single commit, without history or tags.
 			const inRoot = async (...args: string[]) =>
 				(await execute('git', args, { cwd: root, env })).stdout.trim();
 			if ((await inRoot('rev-parse', '--is-shallow-repository')) === 'true') {
