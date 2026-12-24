@@ -11,7 +11,8 @@
  * cases, so a case that was skipped or left out fails the run.
  *
  * The census of the same pinned commit (`helpers/census.ts`) then checks that the SDK's public
- * methods, params and error codes, as `surface.map` names them, are exactly the contract's.
+ * methods, params and error codes, as `surface.map` names them, are exactly the contract's, and
+ * its docs check that the reference, generated here from the contract, and the README cover them.
  *
  * Locally: `POLI_CONTRACT=/path/to/contract.json npm test`. A missing contract is an error.
  */

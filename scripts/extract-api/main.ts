@@ -8,6 +8,7 @@ import { buildTypesPage } from './types-page.js';
 import { buildErrorsPage } from './errors-page.js';
 import { buildRuntimeSupportPage } from './runtime-support-page.js';
 import { buildMetaSidecar } from './meta-sidecar.js';
+import { loadCensus } from './contract.js';
 import type { TdNode } from './types-internal.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -19,8 +20,10 @@ interface PackageJson {
   readonly version: string;
 }
 
-function run(): void {
+async function run(): Promise<void> {
   const pkg = JSON.parse(readFileSync(resolve(REPO_ROOT, 'package.json'), 'utf8')) as PackageJson;
+
+  const census = await loadCensus(REPO_ROOT);
 
   // 1. Clear previous output.
   if (existsSync(REFERENCE_OUT)) rmSync(REFERENCE_OUT, { recursive: true, force: true });
@@ -33,20 +36,20 @@ function run(): void {
   const td = JSON.parse(readFileSync(TYPEDOC_JSON, 'utf8')) as TdNode;
 
   // 3. Build each page.
-  writeFileSync(join(REFERENCE_OUT, 'client.mdx'), buildClientPage(td), 'utf8');
-  for (const m of buildMethodPages(td, REPO_ROOT)) {
+  writeFileSync(join(REFERENCE_OUT, 'client.mdx'), buildClientPage(td, census), 'utf8');
+  for (const m of buildMethodPages(td, REPO_ROOT, census)) {
     writeFileSync(join(REFERENCE_OUT, 'methods', `${m.slug}.mdx`), m.mdx, 'utf8');
   }
   writeFileSync(join(REFERENCE_OUT, 'types.mdx'), buildTypesPage(td), 'utf8');
-  writeFileSync(join(REFERENCE_OUT, 'errors.mdx'), buildErrorsPage(), 'utf8');
+  writeFileSync(join(REFERENCE_OUT, 'errors.mdx'), buildErrorsPage(census), 'utf8');
   writeFileSync(join(REFERENCE_OUT, 'runtime-support.mdx'), buildRuntimeSupportPage(pkg.version), 'utf8');
   writeFileSync(
     join(REFERENCE_OUT, '_meta.json'),
-    JSON.stringify(buildMetaSidecar(pkg.version), null, 2) + '\n',
+    JSON.stringify(buildMetaSidecar(pkg.version, census), null, 2) + '\n',
     'utf8',
   );
 
   console.log(`extractor: wrote ${REFERENCE_OUT}`);
 }
 
-run();
+await run();
