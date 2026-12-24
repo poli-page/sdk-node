@@ -8,7 +8,7 @@ import {
 	createRenderNamespace,
 	type SdkContext,
 } from '../src/render.js';
-import { PoliPage, PoliPageError } from '../src/index.js';
+import { PoliPage, PoliPageError, type Diagnostic } from '../src/index.js';
 import { parseJsonAnswer } from '../src/internal/http.js';
 
 let server: Server;
@@ -492,6 +492,29 @@ describe('renderDocument', () => {
 			data: {},
 		});
 		expect(doc.metadata).toEqual({});
+	});
+
+	it.each<[string, Diagnostic[] | undefined]>([
+		['a sent empty list', []],
+		['a clipped element', [{ kind: 'clipped', message: 'Element is clipped', elementId: 'total' }]],
+		['a missing asset', [{ kind: 'missing-asset', message: 'Asset not found', path: 'images/logo.png' }]],
+		['a dropped font', [{ kind: 'dropped-font', message: 'Font dropped', path: 'fonts/brand.woff2' }]],
+		['an unknown kind', [{ kind: 'some-future-kind', message: 'Something new' }]],
+		['no field', undefined],
+	])('returns diagnostics as the API sends them: %s', async (_case, diagnostics) => {
+		// JSON.stringify drops an undefined value: the `no field` answer has no key.
+		setDescriptorHandler({
+			...sampleDescriptor,
+			presignedPdfUrl: `${baseUrl}/presigned/x.pdf`,
+			diagnostics,
+		});
+		const doc = await renderDocument(buildCtx(), {
+			project: 'p',
+			template: 't',
+			data: {},
+		});
+		expect(doc.diagnostics).toEqual(diagnostics);
+		expect('diagnostics' in doc).toBe(diagnostics !== undefined);
 	});
 
 	it('attaches a downloadPdf method on the returned descriptor', async () => {

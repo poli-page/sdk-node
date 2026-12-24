@@ -10,6 +10,7 @@ Upgrade steps for breaking changes are on the docs site's [migration page](https
 
 ### Added
 
+- `diagnostics` on the document descriptor of `render.document`: what the render did silently (`clipped`, `missing-asset`, `dropped-font`; an open set), returned as the API sends it and absent when it sends none, as on `documents.get`. New type `Diagnostic`.
 - The SDK installs from a commit of `main` (see "Install" in the README): the install builds it, and `main` carries the next release's version.
 - `client.render.preview(input)` returns `{ html, pageCount }`, the paginated HTML of a template, without producing a PDF or storing anything (`POST /v1/preview`). It takes the same input as `render.document`; `pageCount` is read from the `X-Document-Page-Count` header.
 - `client.auth.whoami()` returns `{ auth, key, org }`, the identity of the API key (`GET /v1/me`). New types `Identity`, `IdentityAuth`, `IdentityKey`, `IdentityOrg`, `AuthNamespace` and `AuthRequestOptions`.

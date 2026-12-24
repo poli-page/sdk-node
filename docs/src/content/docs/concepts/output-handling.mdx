@@ -49,6 +49,8 @@ The descriptor also says how long the document is kept. `storage` is `ephemeral`
 
 <Code code={documentRetention} lang="ts" />
 
+A render can succeed and still not look as you expect. The `diagnostics` of the descriptor lists what the render did silently. Each entry has a `kind` and a `message`: `clipped` also has the `elementId` of the element, `missing-asset` and `dropped-font` the `path` of the file. A `kind` the SDK does not know yet is returned as is. The list is empty when there is nothing to report. The field is optional: it is `undefined` when the API does not send it, as on `documents.get` or an older API, which does not mean that nothing happened.
+
 ## Example
 
 <Code code={renderToFile} lang="ts" />
