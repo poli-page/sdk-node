@@ -10,6 +10,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { envWithout } from './helpers/env.js';
 
 const execute = promisify(execFile);
 
@@ -20,9 +21,7 @@ const root = resolve(__dirname, '..');
  * `ignore-scripts` of .npmrc among them, which would skip the build), and none of the `GIT_*`
  * a git hook sets.
  */
-const env = Object.fromEntries(
-	Object.entries(process.env).filter(([name]) => !/^(npm|git)_/i.test(name)),
-);
+const env = envWithout(/^(npm|git)_/i);
 
 /** Calls one method of each entry point and prints the `User-Agent` the build sends. */
 const CONSUMER = `

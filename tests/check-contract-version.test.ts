@@ -3,21 +3,19 @@
 // repositories that stand for the SDK's releases and for the API contract.
 
 import { execFile } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { envWithout } from './helpers/env.js';
 
 const execute = promisify(execFile);
 
 const root = resolve(__dirname, '..');
 
-/** A git hook sets `GIT_DIR`, which would point the commands below at this repository. */
-const env = Object.fromEntries(
-	Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')),
-);
+const env = envWithout(/^GIT_/);
 
 type Files = Record<string, string>;
 
@@ -38,12 +36,16 @@ export interface RenderNamespace {
 	preview(): void;
 }
 export type Code = 'GONE' | 'NOT_FOUND' | (string & {});
+export type Options = { retries?: number } & { timeout?: number };
+export type Shape = { kind: 'a'; width: number } | { kind: 'b'; height: number };
 `,
 	'src/index.ts': `
-export type { RenderNamespace, Code } from './types.js';
+export type { RenderNamespace, Code, Options, Shape } from './types.js';
 export class Client {
 	#key = '';
 	private retries = 0;
+	private static made = 0;
+	static create(): void {}
 	send(): void {}
 }
 `,
@@ -122,7 +124,7 @@ describe.skipIf(process.platform === 'win32')('check-contract-version.sh, public
 	async function check(
 		changes: Files,
 		{ args = [] as string[], version = '0.29.0', remote = releases } = {},
-	): Promise<{ status: number; removed: string[]; output: string }> {
+	): Promise<{ status: number; removed: string[]; output: string; leftovers: string[] }> {
 		const sdk = await mkdtemp(join(sandbox, 'sdk-'));
 		await write(sdk, {
 			...RELEASED,
@@ -134,6 +136,7 @@ describe.skipIf(process.platform === 'win32')('check-contract-version.sh, public
 		const script = join(sdk, 'scripts', 'check-contract-version.sh');
 		await copyFile(join(root, 'scripts', 'check-contract-version.sh'), script);
 		await symlink(join(root, 'node_modules'), join(sdk, 'node_modules'));
+		const temporary = await mkdtemp(join(sandbox, 'tmp-'));
 
 		let status = 0;
 		let output: string;
@@ -141,6 +144,7 @@ describe.skipIf(process.platform === 'win32')('check-contract-version.sh, public
 			const run = await execute('bash', [script, ...args], {
 				env: {
 					...env,
+					TMPDIR: temporary,
 					SDK_REMOTE: pathToFileURL(remote).href,
 					API_CONTRACT_REMOTE: pathToFileURL(contract).href,
 				},
@@ -155,14 +159,36 @@ describe.skipIf(process.platform === 'win32')('check-contract-version.sh, public
 			.split('\n')
 			.filter((line) => line.startsWith('  '))
 			.map((line) => line.trim());
-		return { status, removed, output };
+		return { status, removed, output, leftovers: await readdir(temporary) };
 	}
 
 	it.each<[string, Files]>([
 		['nothing changed', {}],
 		['a new export', edit('src/node.ts', '\nexport', '\nexport const added = 1;\nexport')],
-		['removed private members', edit('src/index.ts', "#key = '';\n\tprivate retries = 0;")],
+		[
+			'removed private members',
+			edit('src/index.ts', "#key = '';\n\tprivate retries = 0;\n\tprivate static made = 0;"),
+		],
 		['a removed internal function', { 'src/internal.ts': '' }],
+		[
+			'an interface rewritten as an intersection',
+			edit(
+				'src/types.ts',
+				`export interface RenderNamespace {
+	pdf(): void;
+	preview(): void;
+}`,
+				'export type RenderNamespace = { pdf(): void } & { preview(): void };',
+			),
+		],
+		[
+			'a union merged into one shape',
+			edit(
+				'src/types.ts',
+				"{ kind: 'a'; width: number } | { kind: 'b'; height: number }",
+				"{ kind: 'a' | 'b'; width?: number; height?: number }",
+			),
+		],
 	])('passes with %s', async (_name, changes) => {
 		const result = await check(changes);
 		expect(result.status, result.output).toBe(0);
@@ -183,6 +209,16 @@ describe.skipIf(process.platform === 'win32')('check-contract-version.sh, public
 		],
 		['a literal of an exported union', edit('src/types.ts', "'GONE' | "), [". Code.'GONE'"]],
 		[
+			'a member of an exported intersection',
+			edit('src/types.ts', ' & { timeout?: number }'),
+			['. Options.timeout'],
+		],
+		[
+			'a public static method of an exported class',
+			edit('src/index.ts', 'static create(): void {}'),
+			['. Client.create (static)'],
+		],
+		[
 			'an entry point',
 			{ 'package.json': manifest('0.29.0', { '.': ENTRIES['.'] }) },
 			['./node renderToFile', './node verifyFile'],
@@ -191,6 +227,15 @@ describe.skipIf(process.platform === 'win32')('check-contract-version.sh, public
 		const result = await check(changes);
 		expect(result.status, result.output).toBe(1);
 		expect(result.removed).toEqual(removed);
+	}, 30_000);
+
+	it.each<[string, Files, number]>([
+		['passes', {}, 0],
+		['fails', WITHOUT_RENDER_TO_FILE, 1],
+	])('leaves no temporary file behind when it %s', async (_name, changes, status) => {
+		const result = await check(changes);
+		expect(result.status, result.output).toBe(status);
+		expect(result.leftovers).toEqual([]);
 	}, 30_000);
 
 	it('passes with a removal in a new major', async () => {

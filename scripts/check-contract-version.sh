@@ -74,7 +74,8 @@ check_contract() {
 
 # The public symbols of the SDK in $1, one per line: each export of its entry
 # points (package.json's `exports`), then the public members of an exported
-# class or object type and the literals of an exported union.
+# class (static ones marked so) or object type and the literals of an exported
+# union.
 public_symbols() {
 	node - "$1" "$REPO_ROOT" <<'JS'
 const [sdk, repository] = process.argv.slice(2);
@@ -104,7 +105,7 @@ const hidden = (member) =>
 	(member.declarations ?? []).some((node) => ts.getCombinedModifierFlags(node) & restricted);
 
 function members(type) {
-	if (type.isUnion()) return type.types.flatMap(members);
+	if (type.isUnionOrIntersection()) return type.types.flatMap(members);
 	if (type.isStringLiteral()) return [`'${type.value}'`];
 	if (!(type.flags & ts.TypeFlags.Object)) return [];
 	return checker.getPropertiesOfType(type).filter((m) => !hidden(m)).map((m) => m.name);
@@ -121,13 +122,17 @@ for (const [subpath, file] of entries) {
 		for (const name of members(checker.getDeclaredTypeOfSymbol(symbol))) {
 			console.log(`${subpath} ${exported.name}.${name}`);
 		}
+		if (!(symbol.flags & ts.SymbolFlags.Class)) continue;
+		for (const name of members(checker.getTypeOfSymbol(symbol))) {
+			if (name !== 'prototype') console.log(`${subpath} ${exported.name}.${name} (static)`);
+		}
 	}
 }
 JS
 }
 
 check_public_symbols() {
-	local tags this last work released current removed
+	local tags this last released current removed
 
 	tags="$(git ls-remote --tags "$SDK_REMOTE")" || fail "cannot list the tags of $SDK_REMOTE"
 	# The last release: the stable tag just before this version, in version order.
@@ -151,14 +156,18 @@ check_public_symbols() {
 	# The Release workflow runs this before `npm ci`.
 	[ -d "$REPO_ROOT/node_modules/typescript" ] || (cd "$REPO_ROOT" && npm ci --no-audit --no-fund >&2)
 
-	work="$(mktemp -d)"
+	# A template: without one, macOS ignores TMPDIR.
+	# Not local: the trap reads it when the script exits.
+	work="$(mktemp -d "${TMPDIR:-/tmp}/poli-release-check.XXXXXX")"
+	trap 'rm -rf "$work"' EXIT
 	{
 		git init -q "$work" &&
 			git -C "$work" fetch -q --depth=1 "$SDK_REMOTE" "refs/tags/$last" &&
 			git -C "$work" checkout -q FETCH_HEAD -- src package.json
 	} || fail "cannot read the release $last of $SDK_REMOTE"
-	released="$(public_symbols "$work" | LC_ALL=C sort)" || fail "cannot list the public symbols of $last"
-	current="$(public_symbols "$REPO_ROOT" | LC_ALL=C sort)" || fail "cannot list the public symbols of v$version"
+	# Sets: two parts of a union or intersection may share a member.
+	released="$(public_symbols "$work" | LC_ALL=C sort -u)" || fail "cannot list the public symbols of $last"
+	current="$(public_symbols "$REPO_ROOT" | LC_ALL=C sort -u)" || fail "cannot list the public symbols of v$version"
 
 	removed="$(LC_ALL=C comm -23 <(echo "$released") <(echo "$current"))"
 	if [ -n "$removed" ]; then
