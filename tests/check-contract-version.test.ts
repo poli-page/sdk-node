@@ -56,7 +56,7 @@ export function verifyFile(): void {}
 
 /** `RELEASED` with `from` replaced by `to` in one file. */
 function edit(file: string, from: string, to = ''): Files {
-	const source = RELEASED[file]!;
+	const source = RELEASED[file];
 	if (!source.includes(from)) throw new Error(`${file} has no ${from}`);
 	return { [file]: source.replace(from, to) };
 }
