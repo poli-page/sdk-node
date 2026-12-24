@@ -9,6 +9,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { envWithout } from './env.js';
 
 const execute = promisify(execFile);
 
@@ -26,10 +27,7 @@ export interface Census {
 export async function installCensus(pinPath: string, contractPath: string): Promise<Census> {
 	const [commit] = (await readFile(pinPath, 'utf8')).split(' ');
 	const directory = await mkdtemp(join(tmpdir(), 'poli-census-'));
-	// A git hook sets GIT_DIR, which would point these commands at the SDK's own repository.
-	const env = Object.fromEntries(
-		Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')),
-	);
+	const env = envWithout(/^GIT_/);
 	const git = (...args: string[]) => execute('git', args, { cwd: directory, env });
 	const system = WINDOWS ? 'python' : 'python3';
 	const python = join(directory, 'venv', ...(WINDOWS ? ['Scripts', 'python.exe'] : ['bin', 'python']));

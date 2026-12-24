@@ -25,6 +25,8 @@ npm install @poli-page/sdk
 
 Requires Node.js 20.18 or later.
 
+To use what is not released yet, install a commit of `main`, which carries the next release's version: `npm install --allow-git=root git+https://github.com/poli-page/sdk-node.git#<commit>` (npm 12 refuses a git dependency without `--allow-git`). npm builds the SDK on your machine: this needs git, and with `ignore-scripts=true` the installed package has no `dist/`.
+
 ## Quick start
 
 ### Render a template by slug
