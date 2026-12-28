@@ -149,7 +149,7 @@ export async function ensureApiKey() {
 	console.log('');
 	console.log('   This demo needs a ' + c.cyan('sandbox') + ' key (' + c.cyan('pp_sandbox_…') + ') to talk');
 	console.log('   to the Poli Page API. Sandbox renders are watermarked, never count');
-	console.log('   toward your quota, and their documents expire after 30 days.');
+	console.log('   toward your quota, and their documents expire within 7 days.');
 	console.log('   Use a fresh organization: the demo renders its ' + c.cyan('getting-started'));
 	console.log('   project, which every organization gets in ' + c.cyan('sandbox') + '.');
 	console.log('');

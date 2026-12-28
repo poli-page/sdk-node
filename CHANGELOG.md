@@ -26,6 +26,11 @@ Upgrade steps for breaking changes are on the docs site's [migration page](https
 - The docs site's reference takes its methods, their params and the error codes from the pinned contract instead of hand-written lists: it gains `auth.whoami` and `render.preview`, and each method lists the errors it can raise. `npm test` checks that it, the examples and the README cover the contract; in a shallow clone it first fetches the whole history.
 - A release that removes a public symbol of the last one is refused unless it is a new major (`scripts/check-contract-version.sh`).
 
+### Fixed
+
+- The docs and comments say that `sandbox` documents expire at most 7 days after
+  creation, not 30 days.
+
 ## [0.19.0] - 2026-12-05
 
 ### Added
