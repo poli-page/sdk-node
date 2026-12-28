@@ -16,7 +16,8 @@ whose major.minor differs from the contract version pinned in
 commit of `main` gets that version. The version is set in `package.json`,
 `package-lock.json` and
 `demo/edge/cloudflare-worker/public/demo-manifest.json` (a test fails when the
-manifest differs from `package.json`).
+manifest differs from `package.json`, another when the major.minor of
+`package.json` differs from the one `api-contract.pin` names).
 
 Only a new major may remove a public symbol of the last release: an export of
 the package's entry points, a public member of an exported class or object
