@@ -25,7 +25,7 @@ Upgrade steps for breaking changes are on the docs site's [migration page](https
 - `npm test` also runs the census of the pinned contract: it fails when a method of `render`, `documents` or `auth`, one of its params, or an error code is missing from the SDK or absent from the contract. It needs git, Python 3.9 or later and the network.
 - The docs site's reference takes its methods, their params and the error codes from the pinned contract instead of hand-written lists: it gains `auth.whoami` and `render.preview`, and each method lists the errors it can raise. `npm test` checks that it, the examples and the README cover the contract; in a shallow clone it first fetches the whole history.
 - A release that removes a public symbol of the last one is refused unless it is a new major (`scripts/check-contract-version.sh`).
-- `main` is version 0.31.0, the major.minor of the pinned contract. `npm test` fails when the two differ.
+- `npm test` fails when the major.minor of `package.json` differs from that of the pinned contract.
 
 ## [0.19.0] - 2026-12-05
 
