@@ -57,6 +57,7 @@ const API_VALIDATION = [
   { code: 'EMPTY_DOCUMENT',                when: '400: the render produced zero pages. Not retryable.' },
   { code: 'RENDER_BODY_TOO_LARGE',         when: '413: the request body is too large. Not retryable.' },
   { code: 'DOCUMENT_TOO_LARGE',            when: '413: the document exceeds an engine cap. Not retryable.' },
+  { code: 'UNSUPPORTED_FEATURE',           when: '422: the document uses something the renderer does not support; the error message names it. Not retryable.' },
 ];
 
 const API_RATE = [

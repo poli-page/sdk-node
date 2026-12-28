@@ -109,6 +109,7 @@ describe('API error code propagation', () => {
 		[404, 'UPLOAD_NOT_FOUND'],
 		[409, 'UPLOAD_CHECKSUM_MISMATCH'],
 		[409, 'UPLOAD_FILE_MISSING'],
+		[422, 'UNSUPPORTED_FEATURE'],
 	])('surfaces %i %s after a single attempt, whatever maxRetries', async (status, code) => {
 		let attempts = 0;
 		setMockHandler((_req, res) => {
