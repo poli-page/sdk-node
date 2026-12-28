@@ -4,6 +4,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 
 export interface Contract {
   readonly sdkMethods: readonly {
@@ -59,9 +60,19 @@ export async function loadCensus(repoRoot: string): Promise<Census> {
 
   const [commit] = readFileSync(join(repoRoot, 'api-contract.pin'), 'utf8').split(' ');
   const url = `https://raw.githubusercontent.com/poli-page/api-contract/${commit}/contract.json`;
-  const response = await fetch(url);
+  const response = await fetchRetried(url);
   if (!response.ok) throw new Error(`extractor: GET ${url}: HTTP ${response.status}`);
   return { contract: (await response.json()) as Contract, surface };
+}
+
+// A network error, a 429 or a 5xx is tried again for a minute, as in the workflows.
+async function fetchRetried(url: string, retries = 12): Promise<Response> {
+  const response = await fetch(url).catch((error: unknown) => {
+    if (retries === 0) throw error;
+  });
+  if (response && (retries === 0 || (response.status !== 429 && response.status < 500))) return response;
+  await setTimeout(5000);
+  return fetchRetried(url, retries - 1);
 }
 
 function slugOf(name: string): string {

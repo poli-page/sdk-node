@@ -27,6 +27,11 @@ Upgrade steps for breaking changes are on the docs site's [migration page](https
 - A release that removes a public symbol of the last one is refused unless it is a new major (`scripts/check-contract-version.sh`).
 - `npm test` fails when the major.minor of `package.json` differs from that of the pinned contract.
 
+### Fixed
+
+- The docs and comments say that `sandbox` documents expire at most 7 days after
+  creation, not 30 days.
+
 ## [0.19.0] - 2026-12-05
 
 ### Added
