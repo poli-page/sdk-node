@@ -42,7 +42,7 @@ const API_NOT_FOUND = [
   { code: 'ENVIRONMENT_NOT_FOUND',      when: '404: the environment of the request does not exist. Not retryable.' },
   { code: 'TEMPLATE_NOT_FOUND',         when: '404: the template is absent from the environment\'s published copy of the project. Not retryable.' },
   { code: 'DOCUMENT_NOT_FOUND',         when: '404: no stored document matches the supplied id. Not retryable.' },
-  { code: 'DOCUMENT_GONE',              when: '410: the document was deleted, or is a sandbox document older than 30 days. Not retryable.' },
+  { code: 'DOCUMENT_GONE',              when: '410: the document was deleted, or is a sandbox document that has expired. Not retryable.' },
   { code: 'PROOF_NOT_AVAILABLE',        when: '404: `documents.proof` on a document with no recorded hash. Not retryable.' },
 ];
 

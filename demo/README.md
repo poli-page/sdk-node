@@ -34,7 +34,7 @@ Notes:
 
 ## Step 1 — Get an API key (you'll need this every time)
 
-Every demo talks to the Poli Page API, which requires an API key. **You only need a `sandbox` key** (`pp_sandbox_…`): sandbox renders are watermarked, never count toward your monthly PDF quota, and their documents expire 30 days after creation.
+Every demo talks to the Poli Page API, which requires an API key. **You only need a `sandbox` key** (`pp_sandbox_…`): sandbox renders are watermarked, never count toward your monthly PDF quota, and their documents expire at most 7 days after creation.
 
 Use a **fresh organization**. Every organization gets a `getting-started` project, published into its `sandbox` environment when the organization is created, with a `welcome` template; the demos render it. It is a normal, editable project: in an organization that renamed it, deleted it or removed it from `sandbox`, the API answers `404 PROJECT_NOT_FOUND` or `404 PROJECT_NOT_IN_ENVIRONMENT` and the demos stop at step 1.
 

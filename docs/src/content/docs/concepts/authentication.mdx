@@ -29,7 +29,7 @@ Standard and service keys share this one format. The SDK passes the key through 
 | `live` (every org, deletable on Pro+) | `pp_live_…`    | no        | yes     |
 | created on Pro+ (e.g. `staging`)      | `pp_staging_…` | no        | yes     |
 
-"Counted" means the render counts toward the organization's monthly PDF quota. `sandbox` documents expire 30 days after creation. There is no watermark option: a template that wants a watermark outside `sandbox` uses the `poli-watermark` class.
+"Counted" means the render counts toward the organization's monthly PDF quota. `sandbox` documents expire at most 7 days after creation. There is no watermark option: a template that wants a watermark outside `sandbox` uses the `poli-watermark` class.
 
 A render uses the project's copy published in the key's environment, so publish your project to that environment before you render it. There is no version to pick and no key renders the draft.
 
