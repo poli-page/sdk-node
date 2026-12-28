@@ -16,10 +16,11 @@ Upgrade steps for breaking changes are on the docs site's [migration page](https
 - `client.auth.whoami()` returns `{ auth, key, org }`, the identity of the API key (`GET /v1/me`). New types `Identity`, `IdentityAuth`, `IdentityKey`, `IdentityOrg`, `AuthNamespace` and `AuthRequestOptions`.
 - `deleteAfter` (ISO 8601 or `null`) and `storage` (`'ephemeral' | 'permanent'`, an open set: an unknown value is returned as is) on the document descriptor of `render.document` and `documents.get`. Both read as `null` when the API does not send them. New type `DocumentStorage`.
 - Error codes `ACCOUNT_DELETION_SCHEDULED` (401), `ORGANIZATION_DELETION_SCHEDULED` (401), `ENVIRONMENT_NOT_FOUND` (404), `STORAGE_ERROR` (500) and `TEMPLATE_HTML_MISSING` (500) in `PoliPageErrorCode`. The two 500 codes are retried, the others are not.
+- Error code `UNSUPPORTED_FEATURE` (422, not retried) in `PoliPageErrorCode`: the document uses something the renderer does not support, named in the error message.
 
 ### Changed
 
-- CI and release workflows pin the API contract v0.29.0 (contract format 4). The route `POST /v1/projects/:project/uploads` and the publish route are not exposed by this SDK. In this contract, `documents.thumbnails` no longer raises `OVERAGE_CAP_EXCEEDED`: the reference page of the method drops it.
+- CI and release workflows pin the API contract v0.31.0 (contract format 4). The route `POST /v1/projects/:project/uploads` and the publish route are not exposed by this SDK. In this contract, `documents.thumbnails` no longer raises `OVERAGE_CAP_EXCEEDED`: the reference page of the method drops it.
 - The contract tests require every SDK case of the pinned contract to pass: the list of cases allowed to fail is gone, and `npm test` fails when `POLI_CONTRACT` is not set.
 - `npm test` also runs the census of the pinned contract: it fails when a method of `render`, `documents` or `auth`, one of its params, or an error code is missing from the SDK or absent from the contract. It needs git, Python 3.9 or later and the network.
 - The docs site's reference takes its methods, their params and the error codes from the pinned contract instead of hand-written lists: it gains `auth.whoami` and `render.preview`, and each method lists the errors it can raise. `npm test` checks that it, the examples and the README cover the contract; in a shallow clone it first fetches the whole history.

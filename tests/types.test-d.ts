@@ -284,6 +284,7 @@ test('PoliPageErrorCode knows exactly the SDK codes and the API codes', () => {
 		| 'TEMPLATE_UNSAFE'
 		| 'RENDER_BODY_TOO_LARGE'
 		| 'DOCUMENT_TOO_LARGE'
+		| 'UNSUPPORTED_FEATURE'
 		| 'QUOTA_EXCEEDED'
 		| 'OVERAGE_CAP_EXCEEDED'
 		| 'RATE_LIMIT_EXCEEDED'
