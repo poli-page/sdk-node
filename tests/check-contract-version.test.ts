@@ -3,7 +3,7 @@
 // repositories that stand for the SDK's releases and for the API contract.
 
 import { execFile } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -87,6 +87,16 @@ async function commit(directory: string, files: Files): Promise<void> {
 	await git(directory, 'add', '-A');
 	await git(directory, 'commit', '-q', '--allow-empty', '-m', 'release');
 }
+
+// A repin that leaves the version behind makes the release check refuse main.
+it('package.json has the major.minor of the pinned contract', async () => {
+	const { version } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')) as {
+		version: string;
+	};
+	const [, label] = (await readFile(join(root, 'api-contract.pin'), 'utf8')).split(/\s+/);
+	const majorMinor = (semver: string) => semver.split('.').slice(0, 2).join('.');
+	expect(majorMinor(version)).toBe(majorMinor(label.replace(/^v/, '')));
+});
 
 // The release scripts run on Linux and macOS only.
 describe.skipIf(process.platform === 'win32')('check-contract-version.sh, public symbols', () => {
