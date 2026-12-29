@@ -1,11 +1,12 @@
 {
 	"sdk": "node",
-	"files": ["src/types.ts"],
+	"files": ["src/types.ts", "src/index.ts"],
 	"types": {
 		"render": ["RenderNamespace"],
 		"documents": ["DocumentsNamespace"],
 		"auth": ["AuthNamespace"]
 	},
+	"client": ["PoliPage"],
 	"codes": [
 		"src/error.ts:SdkInternalCode",
 		"src/error.ts:ApiCode"
