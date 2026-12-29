@@ -784,18 +784,30 @@ describe('API surface census', () => {
 		}
 	}, INSTALL_TIMEOUT_MS);
 
-	it('fails on a public method the contract does not have', async () => {
+	it.each([
+		{
+			where: 'a namespace',
+			file: 'types.ts',
+			declaration: 'export interface RenderNamespace {',
+			member: 'fakeMethod(): void;',
+			problem: 'RenderNamespace: extra method render.fakeMethod',
+		},
+		{
+			where: 'the client',
+			file: 'index.ts',
+			declaration: 'export class PoliPage {',
+			member: 'fakeMethod(): void {}',
+			problem: 'PoliPage: extra client member fakeMethod',
+		},
+	])('fails on a public method of $where the contract does not have', async (extra) => {
 		const copy = await mkdtemp(join(tmpdir(), 'poli-fake-method-'));
 		try {
 			await cp(join(root, 'src'), join(copy, 'src'), { recursive: true });
 			await cp(join(root, 'surface.map'), join(copy, 'surface.map'));
-			const types = join(copy, 'src', 'types.ts');
-			const namespace = 'export interface RenderNamespace {';
-			const source = await readFile(types, 'utf8');
-			await writeFile(types, source.replace(namespace, `${namespace}\n\tfakeMethod(): void;`));
-			expect(await census.run(copy)).toEqual([
-				'RenderNamespace: extra method render.fakeMethod',
-			]);
+			const path = join(copy, 'src', extra.file);
+			const source = await readFile(path, 'utf8');
+			await writeFile(path, source.replace(extra.declaration, `${extra.declaration}\n\t${extra.member}`));
+			expect(await census.run(copy)).toEqual([extra.problem]);
 		} finally {
 			await rm(copy, { recursive: true, force: true });
 		}
