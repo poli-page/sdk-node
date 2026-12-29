@@ -36,10 +36,10 @@ import {
 import { installCensus, type Census } from './helpers/census.js';
 
 // ---------------------------------------------------------------------------
-// Contract format 4 (README of poli-page/api-contract)
+// Contract format 6 (README of poli-page/api-contract)
 // ---------------------------------------------------------------------------
 
-const KNOWN_FORMAT_VERSION = 4;
+const KNOWN_FORMAT_VERSION = 6;
 
 /** The client's key when a case sets no `apiKey`. */
 const TEST_API_KEY = 'pp_sandbox_00000000000000000000000000000000';
@@ -78,6 +78,8 @@ interface ExpectedRequest {
 	path: string;
 	auth: 'bearer' | 'none';
 	idempotencyKey: 'stable' | 'absent';
+	/** Header name, in any case, to the regular expression its value matches (format 6). */
+	headers?: Readonly<Record<string, string>>;
 	json?: unknown;
 	minGapMsBefore?: number;
 }
@@ -108,7 +110,8 @@ interface SdkCase {
 	title: string;
 	requires?: string;
 	apiKey?: string;
-	options: ClientOptions;
+	/** Absent: the client is built without any, so its defaults apply (format 6). */
+	options?: ClientOptions;
 	call: SdkCall;
 	responses: readonly MockStep[];
 	expect: {
@@ -196,6 +199,7 @@ const DESCRIPTOR_FIELDS = [
 	'expiresAt',
 	'deleteAfter',
 	'storage',
+	'diagnostics',
 ] as const;
 
 /** The fields of `source` listed in `fields`, in that order; other fields are dropped. */
@@ -492,6 +496,26 @@ function header(req: RecordedRequest, name: string): string | undefined {
 }
 
 /**
+ * Each expected header as its pattern when the value sent matches it, else as that value. The
+ * pattern of `User-Agent` accepts every SDK's `<lang>`, so this SDK's own is checked too.
+ */
+function describeHeaders(
+	req: RecordedRequest,
+	expected: Readonly<Record<string, string>>,
+): Record<string, string> {
+	return Object.fromEntries(
+		Object.entries(expected).map(([name, pattern]) => {
+			const value = header(req, name.toLowerCase());
+			const matches =
+				value !== undefined &&
+				new RegExp(pattern).test(value) &&
+				(name.toLowerCase() !== 'user-agent' || value.startsWith('poli-page-sdk-node/'));
+			return [name, matches ? pattern : `unexpected value: ${value ?? '(absent)'}`];
+		}),
+	);
+}
+
+/**
  * The recorded requests in the shape of `expect.requests`. A field that breaks the expectation
  * keeps the observed value, so the diff shows it.
  */
@@ -526,6 +550,7 @@ function describeRequests(
 			auth,
 			idempotencyKey,
 		};
+		if (want?.headers !== undefined) out.headers = describeHeaders(req, want.headers);
 		if (want !== undefined && 'json' in want) {
 			try {
 				out.json = JSON.parse(req.body) as unknown;
@@ -608,9 +633,11 @@ async function runCase(c: SdkCase): Promise<void> {
 		const client = new PoliPage({
 			apiKey,
 			baseUrl: server.origin,
-			maxRetries: c.options.maxRetries,
-			retryDelay: c.options.retryDelayMs,
-			timeout: c.options.timeoutMs,
+			...(c.options && {
+				maxRetries: c.options.maxRetries,
+				retryDelay: c.options.retryDelayMs,
+				timeout: c.options.timeoutMs,
+			}),
 			onRequest: (e) => events.push({ type: 'request', attempt: e.attempt }),
 			onRetry: (e) => {
 				// N-DURATION-MS: Node durations are already integer milliseconds.
@@ -751,24 +778,36 @@ describe('API surface census', () => {
 		const mdx = await readFile(join(root, page));
 		await rm(join(root, page));
 		try {
-			expect(await census.docs(root)).toEqual([`${page}: missing (auth.whoami)`]);
+			expect(await census.docs(root)).toEqual([`${page}: missing or empty (auth.whoami)`]);
 		} finally {
 			await writeFile(join(root, page), mdx);
 		}
 	}, INSTALL_TIMEOUT_MS);
 
-	it('fails on a public method the contract does not have', async () => {
+	it.each([
+		{
+			where: 'a namespace',
+			file: 'types.ts',
+			declaration: 'export interface RenderNamespace {',
+			member: 'fakeMethod(): void;',
+			problem: 'RenderNamespace: extra method render.fakeMethod',
+		},
+		{
+			where: 'the client',
+			file: 'index.ts',
+			declaration: 'export class PoliPage {',
+			member: 'fakeMethod(): void {}',
+			problem: 'PoliPage: extra client member fakeMethod',
+		},
+	])('fails on a public method of $where the contract does not have', async (extra) => {
 		const copy = await mkdtemp(join(tmpdir(), 'poli-fake-method-'));
 		try {
 			await cp(join(root, 'src'), join(copy, 'src'), { recursive: true });
 			await cp(join(root, 'surface.map'), join(copy, 'surface.map'));
-			const types = join(copy, 'src', 'types.ts');
-			const namespace = 'export interface RenderNamespace {';
-			const source = await readFile(types, 'utf8');
-			await writeFile(types, source.replace(namespace, `${namespace}\n\tfakeMethod(): void;`));
-			expect(await census.run(copy)).toEqual([
-				'RenderNamespace: extra method render.fakeMethod',
-			]);
+			const path = join(copy, 'src', extra.file);
+			const source = await readFile(path, 'utf8');
+			await writeFile(path, source.replace(extra.declaration, `${extra.declaration}\n\t${extra.member}`));
+			expect(await census.run(copy)).toEqual([extra.problem]);
 		} finally {
 			await rm(copy, { recursive: true, force: true });
 		}
