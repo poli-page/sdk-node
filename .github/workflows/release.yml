@@ -125,8 +125,31 @@ jobs:
           echo "Tarball: $TARBALL ($(du -h "$TARBALL" | cut -f1))"
           tar -tzf "$TARBALL"
 
+  # The docs site as docs.yml builds it once this workflow succeeds: a tag whose docs do not
+  # build would ship without them, and the site would keep the previous release's.
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: Install root deps (TypeDoc, sdk source)
+        run: npm ci
+      - name: Install docs deps
+        working-directory: docs
+        run: npm ci
+      - name: Build docs site (extract + astro build)
+        working-directory: docs
+        run: npm run build
+      - name: Verify index exists
+        run: test -s docs/dist/index.html
+
   publish:
-    needs: verify
+    needs: [verify, docs]
     runs-on: ubuntu-latest
     environment: npm-publish
     permissions:
