@@ -291,11 +291,11 @@ describe('documentsThumbnails', () => {
 			res.writeHead(200, { 'Content-Type': 'application/json' });
 			res.end(JSON.stringify({ thumbnails: [sampleThumbnail] }));
 		});
-		await documentsThumbnails(buildCtx(), 'doc_abc123', { width: 840, format: 'png' });
+		await documentsThumbnails(buildCtx(), 'doc_abc123', { shortSide: 840, format: 'png' });
 		expect(lastRequest.method).toBe('POST');
 		expect(lastRequest.path).toBe('/v1/documents/doc_abc123/thumbnails');
 		const body = JSON.parse(lastRequest.body);
-		expect(body).toEqual({ thumbnails: { width: 840, format: 'png' } });
+		expect(body).toEqual({ thumbnails: { shortSide: 840, format: 'png' } });
 	});
 
 	it('forwards all options inside the thumbnails wrap', async () => {
@@ -304,14 +304,14 @@ describe('documentsThumbnails', () => {
 			res.end(JSON.stringify({ thumbnails: [] }));
 		});
 		await documentsThumbnails(buildCtx(), 'doc_abc123', {
-			width: 320,
+			shortSide: 320,
 			format: 'jpeg',
 			quality: 85,
 			pages: [1, 2, 3],
 		});
 		const body = JSON.parse(lastRequest.body);
 		expect(body.thumbnails).toEqual({
-			width: 320,
+			shortSide: 320,
 			format: 'jpeg',
 			quality: 85,
 			pages: [1, 2, 3],
@@ -335,7 +335,7 @@ describe('documentsThumbnails', () => {
 		});
 		await documentsThumbnails(buildCtx(), 'doc_abc123', {});
 		expect(lastRequest.body).toBe('{}');
-		await documentsThumbnails(buildCtx(), 'doc_abc123', { width: undefined, format: undefined });
+		await documentsThumbnails(buildCtx(), 'doc_abc123', { shortSide: undefined, format: undefined });
 		expect(lastRequest.body).toBe('{}');
 	});
 
@@ -353,8 +353,8 @@ describe('documentsThumbnails', () => {
 			res.writeHead(200, { 'Content-Type': 'application/json' });
 			res.end(JSON.stringify({ thumbnails: [] }));
 		});
-		await documentsThumbnails(buildCtx(), 'doc_abc123', { width: 5000, quality: 0 });
-		expect(JSON.parse(lastRequest.body)).toEqual({ thumbnails: { width: 5000, quality: 0 } });
+		await documentsThumbnails(buildCtx(), 'doc_abc123', { shortSide: 5000, quality: 0 });
+		expect(JSON.parse(lastRequest.body)).toEqual({ thumbnails: { shortSide: 5000, quality: 0 } });
 	});
 
 	it('unwraps the server { thumbnails: [...] } envelope and returns Thumbnail[]', async () => {
@@ -362,7 +362,7 @@ describe('documentsThumbnails', () => {
 			res.writeHead(200, { 'Content-Type': 'application/json' });
 			res.end(JSON.stringify({ thumbnails: [sampleThumbnail, { ...sampleThumbnail, page: 2 }] }));
 		});
-		const thumbs = await documentsThumbnails(buildCtx(), 'doc_abc123', { width: 840 });
+		const thumbs = await documentsThumbnails(buildCtx(), 'doc_abc123', { shortSide: 840 });
 		expect(thumbs).toHaveLength(2);
 		expect(thumbs[0]?.page).toBe(1);
 		expect(thumbs[1]?.page).toBe(2);
@@ -374,7 +374,7 @@ describe('documentsThumbnails', () => {
 			res.writeHead(200, { 'Content-Type': 'application/json' });
 			res.end(JSON.stringify({ thumbnails: [] }));
 		});
-		await documentsThumbnails(buildCtx(), 'doc/with/slashes', { width: 100 });
+		await documentsThumbnails(buildCtx(), 'doc/with/slashes', { shortSide: 100 });
 		expect(lastRequest.path).toBe('/v1/documents/doc%2Fwith%2Fslashes/thumbnails');
 	});
 });

@@ -182,7 +182,9 @@ export interface DocumentDescriptor extends RawDocumentDescriptor {
  * `400 VALIDATION_ERROR` to an out-of-range value.
  */
 export interface ThumbnailOptions {
-	/** Thumbnail width in pixels, 50–2000. API default `400`. */
+	/** Short side of each page in pixels, whatever its orientation, 50–2000. API default `400`. */
+	shortSide?: number;
+	/** @deprecated Use `shortSide`. The API refuses both together. */
 	width?: number;
 	/** Output format. API default `jpeg`. */
 	format?: 'jpeg' | 'webp' | 'png';
@@ -560,13 +562,13 @@ export interface DocumentsNamespace {
 	 * ```ts
 	 * const thumbs = await client.documents.thumbnails('doc_abc123');
 	 * const webp = await client.documents.thumbnails('doc_abc123', {
-	 *   width: 840,
+	 *   shortSide: 840,
 	 *   format: 'webp',
 	 * });
 	 * ```
 	 *
 	 * @param id - The id of the stored document.
-	 * @param options - Thumbnail width, format, quality and pages; an unset field takes the API's default.
+	 * @param options - Short side, format, quality and pages of the thumbnails; an unset field takes the API's default.
 	 * @param requestOptions - Request options, such as an `AbortSignal` to cancel the call.
 	 */
 	thumbnails(

@@ -15,7 +15,7 @@ One route per SDK call, for the demo page to call:
 | `POST /documents` | `render.document()` | descriptor plus `id` (its `documentId`, the field the page reads), JSON |
 | `GET /documents/{id}` | `documents.get(id)` | descriptor, JSON |
 | `GET /documents/{id}/preview` | `documents.preview(id)` | `{ html, pageCount }`, JSON |
-| `GET /documents/{id}/thumbnails?width=&format=` | `documents.thumbnails(id, { width, format })` | thumbnails, JSON |
+| `GET /documents/{id}/thumbnails?shortSide=&format=` | `documents.thumbnails(id, { shortSide, format })` | thumbnails, JSON |
 | `DELETE /documents/{id}` | `documents.delete(id)` | `204` |
 
 These routes have no authentication: they read and delete any document and render any template the API key can reach. They answer `404` unless the Worker has `DEMO_ROUTES=1` (`npm run dev` sets it locally; a deployment leaves it off). `/errors/not-found` and `/` stay on.

@@ -101,7 +101,7 @@ test('client.render is not directly callable', () => {
 test('client.thumbnails has been removed', () => {
 	const c = new PoliPage({ apiKey: 'pp_sandbox_x' });
 	// @ts-expect-error — inline thumbnails retired in v1.3; use documents.thumbnails (N2)
-	void c.thumbnails({ template: '<p>x</p>', data: {} }, { width: 400 });
+	void c.thumbnails({ template: '<p>x</p>', data: {} }, { shortSide: 400 });
 });
 
 test('client.renderStream has been removed', () => {
@@ -200,7 +200,7 @@ test('client.documents.thumbnails options are all optional', () => {
 	const c = new PoliPage({ apiKey: 'pp_sandbox_x' });
 	void c.documents.thumbnails('doc_id');
 	void c.documents.thumbnails('doc_id', {});
-	void c.documents.thumbnails('doc_id', { width: 320 });
+	void c.documents.thumbnails('doc_id', { shortSide: 320 });
 	void c.documents.thumbnails('doc_id', { format: 'webp' });
 	expectTypeOf<ThumbnailOptions['format']>().toEqualTypeOf<'jpeg' | 'webp' | 'png' | undefined>();
 });
@@ -208,9 +208,9 @@ test('client.documents.thumbnails options are all optional', () => {
 test('ThumbnailOptions has no page (singular) — only pages (plural)', () => {
 	const c = new PoliPage({ apiKey: 'pp_sandbox_x' });
 	// @ts-expect-error — `page` (singular) was retired; use `pages: [N]`
-	void c.documents.thumbnails('doc_id', { width: 320, page: 1 });
+	void c.documents.thumbnails('doc_id', { shortSide: 320, page: 1 });
 	// Valid:
-	void c.documents.thumbnails('doc_id', { width: 320, pages: [1] });
+	void c.documents.thumbnails('doc_id', { shortSide: 320, pages: [1] });
 });
 
 test('client.documents.delete returns Promise<void>', () => {
@@ -224,7 +224,7 @@ test('every documents method takes a last { signal } argument', () => {
 	void c.documents.get('doc_id', { signal });
 	void c.documents.preview('doc_id', { signal });
 	void c.documents.thumbnails('doc_id', undefined, { signal });
-	void c.documents.thumbnails('doc_id', { width: 320 }, { signal });
+	void c.documents.thumbnails('doc_id', { shortSide: 320 }, { signal });
 	void c.documents.delete('doc_id', { signal });
 	void c.documents.proof('doc_id', { signal });
 	void c.documents.verify('0'.repeat(64), { signal });
@@ -233,7 +233,7 @@ test('every documents method takes a last { signal } argument', () => {
 });
 
 test('Thumbnail and ThumbnailOptions are re-exported', () => {
-	expectTypeOf<ThumbnailOptions>().toMatchTypeOf<{ width?: number }>();
+	expectTypeOf<ThumbnailOptions>().toMatchTypeOf<{ shortSide?: number; width?: number }>();
 	expectTypeOf<Thumbnail>().toMatchTypeOf<{ page: number; data: string }>();
 });
 

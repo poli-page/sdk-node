@@ -13,7 +13,7 @@
  * unauthenticated, so they answer only when `env.DEMO_ROUTES` is `1`:
  *   GET /render/pdf, GET /render/stream, POST /documents,
  *   GET /documents/{id}, GET /documents/{id}/preview,
- *   GET /documents/{id}/thumbnails?width=&format=, DELETE /documents/{id}.
+ *   GET /documents/{id}/thumbnails?shortSide=&format=, DELETE /documents/{id}.
  * The render routes take optional `project`, `template` and `name` query
  * parameters (default getting-started / welcome / SDK Demo).
  *
@@ -121,10 +121,10 @@ function safeDecode(segment) {
 	}
 }
 
-/** `width` and `format` from the query; an unset or empty one is left to the API default. */
+/** `shortSide` and `format` from the query; an unset or empty one is left to the API default. */
 function thumbnailOptions(searchParams) {
 	const options = {};
-	if (searchParams.get('width')) options.width = Number(searchParams.get('width'));
+	if (searchParams.get('shortSide')) options.shortSide = Number(searchParams.get('shortSide'));
 	if (searchParams.get('format')) options.format = searchParams.get('format');
 	return options;
 }
