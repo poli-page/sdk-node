@@ -41,7 +41,7 @@ describeIfKey('integration: documents.* round trip', () => {
 		// correctness on the paid path only when available.
 		try {
 			const thumbs = await client.documents.thumbnails(created.documentId, {
-				width: 320,
+				shortSide: 320,
 				format: 'png',
 			});
 			expect(thumbs.length).toBeGreaterThan(0);

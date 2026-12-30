@@ -4,7 +4,7 @@ import { PoliPage } from '@poli-page/sdk';
 const client = new PoliPage({ apiKey: process.env.POLI_PAGE_API_KEY! });
 
 const thumbnails = await client.documents.thumbnails('doc_abc123', {
-  width: 840,
+  shortSide: 840,
   format: 'png',
   pages: [1, 2],
 });

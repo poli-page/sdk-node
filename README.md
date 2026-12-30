@@ -158,7 +158,7 @@ const fresh = await client.documents.get(documentId);
 const pdf = await fresh.downloadPdf();
 
 // 4. Generate thumbnails
-const thumbs = await client.documents.thumbnails(documentId, { width: 320, format: 'png' });
+const thumbs = await client.documents.thumbnails(documentId, { shortSide: 320, format: 'png' });
 
 // 5. When done, soft-delete
 await client.documents.delete(documentId);

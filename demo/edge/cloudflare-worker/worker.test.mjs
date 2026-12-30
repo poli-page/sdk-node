@@ -170,11 +170,11 @@ describe('document routes', () => {
 		assert.deepEqual(apiCalls().map((c) => `${c.method} ${c.path}`), ['DELETE /v1/documents/doc_1']);
 	});
 
-	it('GET /documents/{id}/thumbnails passes width and format to the SDK', async () => {
-		const res = await call('/documents/doc_1/thumbnails?width=320&format=png');
+	it('GET /documents/{id}/thumbnails passes shortSide and format to the SDK', async () => {
+		const res = await call('/documents/doc_1/thumbnails?shortSide=320&format=png');
 		assert.equal(res.status, 200);
 		assert.equal((await res.json())[0].page, 1);
-		assert.deepEqual(apiCalls()[0].body, { thumbnails: { width: 320, format: 'png' } });
+		assert.deepEqual(apiCalls()[0].body, { thumbnails: { shortSide: 320, format: 'png' } });
 	});
 
 	it('GET /documents/{id}/thumbnails without parameters leaves every option to the API', async () => {
@@ -182,8 +182,8 @@ describe('document routes', () => {
 		assert.deepEqual(apiCalls()[0].body, {});
 	});
 
-	it('GET /documents/{id}/thumbnails treats empty width and format as unset', async () => {
-		const res = await call('/documents/doc_1/thumbnails?width=&format=');
+	it('GET /documents/{id}/thumbnails treats empty shortSide and format as unset', async () => {
+		const res = await call('/documents/doc_1/thumbnails?shortSide=&format=');
 		assert.equal(res.status, 200);
 		assert.deepEqual(apiCalls()[0].body, {});
 	});

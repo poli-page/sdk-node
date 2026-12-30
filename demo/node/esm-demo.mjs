@@ -138,7 +138,7 @@ console.log(`  ${c.dim('refreshed presigned URL valid until:')} ${fetched.expire
 // ─────────────────────────────────────────────────────────────────────────────
 step(6, TOTAL_STEPS, 'documents.thumbnails(id) — page images (Starter+ tier)');
 try {
-	const thumbs = await client.documents.thumbnails(doc.documentId, { width: 320, format: 'png' });
+	const thumbs = await client.documents.thumbnails(doc.documentId, { shortSide: 320, format: 'png' });
 	const thumbDir = join(OUT_DIR, 'thumbs');
 	mkdirSync(thumbDir, { recursive: true });
 	for (const thumb of thumbs) {
