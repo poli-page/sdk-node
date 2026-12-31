@@ -11,9 +11,11 @@
  *
  * The demo contract routes run one SDK call each (see `routeDemo`). They are
  * unauthenticated, so they answer only when `env.DEMO_ROUTES` is `1`:
- *   GET /render/pdf, GET /render/stream, POST /documents,
+ *   GET /render/pdf, GET /render/stream, GET /render/preview, POST /documents,
  *   GET /documents/{id}, GET /documents/{id}/preview,
- *   GET /documents/{id}/thumbnails?shortSide=&format=, DELETE /documents/{id}.
+ *   GET /documents/{id}/thumbnails?shortSide=&format=,
+ *   GET /documents/{id}/proof, GET /documents/{id}/verify,
+ *   DELETE /documents/{id}, GET /me.
  * The render routes take optional `project`, `template` and `name` query
  * parameters (default getting-started / welcome / SDK Demo).
  *
@@ -64,7 +66,7 @@ export default {
  */
 async function routeDemo(client, method, url) {
 	const { pathname, searchParams } = url;
-	const documentRoute = pathname.match(/^\/documents\/([^/]+)(\/preview|\/thumbnails)?$/);
+	const documentRoute = pathname.match(/^\/documents\/([^/]+)(\/preview|\/thumbnails|\/proof|\/verify)?$/);
 	const id = documentRoute && safeDecode(documentRoute[1]);
 	if (documentRoute && id === null) return new Response('not found', { status: 404 });
 	const sub = documentRoute?.[2];
@@ -77,6 +79,11 @@ async function routeDemo(client, method, url) {
 		if (method === 'GET' && pathname === '/render/stream') {
 			return pdfResponse(await client.render.pdfStream(demoInput(searchParams)));
 		}
+		if (method === 'GET' && pathname === '/render/preview') {
+			const { html } = await client.render.preview(demoInput(searchParams));
+			return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+		}
+		if (method === 'GET' && pathname === '/me') return Response.json(await client.auth.whoami());
 		if (method === 'POST' && pathname === '/documents') {
 			const document = await client.render.document(demoInput(searchParams));
 			return Response.json({ id: document.documentId, ...document });
@@ -85,6 +92,12 @@ async function routeDemo(client, method, url) {
 		if (method === 'GET' && sub === '/preview') return Response.json(await client.documents.preview(id));
 		if (method === 'GET' && sub === '/thumbnails') {
 			return Response.json(await client.documents.thumbnails(id, thumbnailOptions(searchParams)));
+		}
+		if (method === 'GET' && sub === '/proof') return Response.json(await client.documents.proof(id));
+		if (method === 'GET' && sub === '/verify') {
+			const { sha256 } = await client.documents.get(id);
+			if (sha256 === null) return new Response('no SHA-256 was recorded for this document', { status: 404 });
+			return Response.json(await client.documents.verify(sha256));
 		}
 		if (method === 'DELETE' && documentRoute && !sub) {
 			await client.documents.delete(id);

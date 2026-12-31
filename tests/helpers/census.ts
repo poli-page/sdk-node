@@ -1,6 +1,7 @@
 // The two checks of the API contract mirror. The census (`census/census.py`) compares the SDK's
 // public methods, params and error codes with contract.json, both ways. `check-consumer.py docs`
-// checks that the docs cover them. Both are fetched at the commit `api-contract.pin` names, and the
+// checks that the docs cover them, and `check-consumer.py manifest` that a demo lists every demo route
+// of the contract. Both are fetched at the commit `api-contract.pin` names, and the
 // census's grammars are installed into a temporary virtual environment: this needs git, Python 3.9+
 // and the network.
 
@@ -21,6 +22,11 @@ export interface Census {
 	run(root: string): Promise<string[]>;
 	/** Runs `check-consumer.py docs` on the SDK at `root`: one line per problem. */
 	docs(root: string): Promise<string[]>;
+	/**
+	 * Runs `check-consumer.py manifest` on a demo manifest of the SDK at `root`, for a runtime
+	 * without a filesystem (`--no-file-helper`): one line per problem.
+	 */
+	manifest(root: string, file: string): Promise<string[]>;
 	remove(): Promise<void>;
 }
 
@@ -74,6 +80,8 @@ export async function installCensus(pinPath: string, contractPath: string): Prom
 			}
 			return problems(system, [join(directory, 'check-consumer.py'), 'docs'], root);
 		},
+		manifest: (root, file) =>
+			problems(system, [join(directory, 'check-consumer.py'), 'manifest', '--no-file-helper', file], root),
 		remove,
 	};
 }

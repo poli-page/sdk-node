@@ -33,6 +33,20 @@
       "code": "return pdfResponse(await client.render.pdfStream(demoInput(searchParams)));"
     },
     {
+      "id": "render-preview",
+      "group": "Render",
+      "label": "Preview a template",
+      "call": "render.preview()",
+      "method": "GET",
+      "route": "/render/preview",
+      "fields": [
+        "project",
+        "template",
+        "name"
+      ],
+      "code": "const { html } = await client.render.preview(demoInput(searchParams));\nreturn new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });"
+    },
+    {
       "id": "documents-store",
       "group": "Documents",
       "label": "Store a document",
@@ -84,6 +98,28 @@
       "needsDocument": true
     },
     {
+      "id": "documents-proof",
+      "group": "Documents",
+      "label": "Proof of a document",
+      "call": "documents.proof()",
+      "method": "GET",
+      "route": "/documents/{id}/proof",
+      "fields": [],
+      "code": "return Response.json(await client.documents.proof(id));",
+      "needsDocument": true
+    },
+    {
+      "id": "documents-verify",
+      "group": "Documents",
+      "label": "Verify a document",
+      "call": "documents.verify()",
+      "method": "GET",
+      "route": "/documents/{id}/verify",
+      "fields": [],
+      "code": "const { sha256 } = await client.documents.get(id);\nif (sha256 === null) return new Response('no SHA-256 was recorded for this document', { status: 404 });\nreturn Response.json(await client.documents.verify(sha256));",
+      "needsDocument": true
+    },
+    {
       "id": "documents-delete",
       "group": "Documents",
       "label": "Delete a document",
@@ -94,6 +130,16 @@
       "code": "await client.documents.delete(id);",
       "needsDocument": true,
       "deletesDocument": true
+    },
+    {
+      "id": "auth-whoami",
+      "group": "Identity",
+      "label": "Who am I",
+      "call": "auth.whoami()",
+      "method": "GET",
+      "route": "/me",
+      "fields": [],
+      "code": "return Response.json(await client.auth.whoami());"
     },
     {
       "id": "errors-not-found",

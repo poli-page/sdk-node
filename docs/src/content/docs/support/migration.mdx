@@ -44,7 +44,7 @@ The API moved from versions to environments, and this release follows it with no
    | `INVALID_VERSION_FORMAT`, `VERSION_REQUIRED`, `INVALID_VERSION_FOR_KEY_ENV` | none: there are no versions |
 
    `PUBLISH_IN_PROGRESS` (503) is retried like any 5xx, honouring `Retry-After`. The full list is in the [errors reference](../../reference/errors/).
-6. **Thumbnails.** `documents.thumbnails(id, options?)` takes optional options; the API defaults are `width` 400 and `format` `jpeg`, and `webp` is accepted.
+6. **Thumbnails.** `documents.thumbnails(id, options?)` takes optional options; the API defaults are `shortSide` 400 and `format` `jpeg`, and `webp` is accepted.
 
 ## From 0.1.x to 0.9.0
 

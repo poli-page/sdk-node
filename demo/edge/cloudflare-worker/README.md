@@ -12,11 +12,15 @@ One route per SDK call, for the demo page to call:
 |---|---|---|
 | `GET /render/pdf` | `render.pdf()` | `application/pdf` |
 | `GET /render/stream` | `render.pdfStream()` | `application/pdf` |
+| `GET /render/preview` | `render.preview()` | the preview, `text/html` |
 | `POST /documents` | `render.document()` | descriptor plus `id` (its `documentId`, the field the page reads), JSON |
 | `GET /documents/{id}` | `documents.get(id)` | descriptor, JSON |
 | `GET /documents/{id}/preview` | `documents.preview(id)` | `{ html, pageCount }`, JSON |
 | `GET /documents/{id}/thumbnails?shortSide=&format=` | `documents.thumbnails(id, { shortSide, format })` | thumbnails, JSON |
+| `GET /documents/{id}/proof` | `documents.proof(id)` | `{ proof, jws }`, JSON |
+| `GET /documents/{id}/verify` | `documents.verify(sha256)`, with the `sha256` of `documents.get(id)` | `{ matches }`, JSON |
 | `DELETE /documents/{id}` | `documents.delete(id)` | `204` |
+| `GET /me` | `auth.whoami()` | the identity of the API key, JSON |
 
 These routes have no authentication: they read and delete any document and render any template the API key can reach. They answer `404` unless the Worker has `DEMO_ROUTES=1` (`npm run dev` sets it locally; a deployment leaves it off). `/errors/not-found` and `/` stay on.
 
@@ -47,7 +51,7 @@ npm --prefix demo/edge/cloudflare-worker test
 
 The test runs the real SDK against a stubbed `fetch`. It also checks that every manifest `code` appears verbatim in `worker.mjs`, that the manifest `version` is the SDK's, and that every file of `public/poli-demo/` matches `STAMP.json`.
 
-CI does not run it yet (the SDK's CI runs the root vitest suite only), so run it by hand after changing `worker.mjs` or the SDK surface the demo routes use (`toPayload()`, the thumbnails request, `preview`).
+CI does not run it yet, so run it by hand after changing `worker.mjs` or the SDK surface the demo routes use (`toPayload()`, the thumbnails request, `preview`). CI's root vitest suite does check that the manifest lists every demo route of the API contract.
 
 ## Deploy (optional)
 
