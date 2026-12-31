@@ -34,7 +34,12 @@ const DESCRIPTOR = {
 	sha256: null,
 	presignedPdfUrl: PDF_URL,
 	expiresAt: '2026-01-01T00:00:00Z',
+	deleteAfter: null,
+	storage: null,
 };
+const SHA256 = 'a'.repeat(64);
+const PROOF = { proof: { documentId: 'doc_2' }, jws: 'a.b.c' };
+const IDENTITY = { auth: { type: 'api_key' }, key: { id: 'key_1' }, org: { id: 'org_1' } };
 const NOT_FOUND = { code: 'TEMPLATE_NOT_FOUND', message: 'Template does-not-exist not found' };
 
 const PUBLIC = fileURLToPath(new URL('./public', import.meta.url));
@@ -78,6 +83,15 @@ beforeEach(() => {
 		const body = init.body ? JSON.parse(init.body) : undefined;
 		calls.push({ url, method: init.method ?? 'GET', path: new URL(url).pathname, body });
 		if (url === PDF_URL) return new Response(PDF_BYTES, { headers: { 'content-type': 'application/pdf' } });
+		if (url === `${API}/v1/me`) return json(IDENTITY);
+		if (url === `${API}/v1/preview`) {
+			return body.template === 'does-not-exist'
+				? json(NOT_FOUND, 404)
+				: new Response('<html>template</html>', { headers: { 'x-document-page-count': '1' } });
+		}
+		if (url === `${API}/v1/documents/doc_2`) return json({ ...DESCRIPTOR, documentId: 'doc_2', sha256: SHA256 });
+		if (url === `${API}/v1/documents/doc_2/proof`) return json(PROOF);
+		if (url === `${API}/v1/integrity/verify`) return json({ matches: [] });
 		if (url === `${API}/v1/render`) {
 			return body.template === 'does-not-exist' ? json(NOT_FOUND, 404) : json(DESCRIPTOR);
 		}
@@ -102,8 +116,8 @@ const call = (path, method = 'GET') => worker.fetch(new Request(`https://demo.te
 const DEFAULT_INPUT = { project: 'getting-started', template: 'welcome', data: { name: 'SDK Demo' } };
 
 describe('render routes', () => {
-	// node:test has no `it.each`: the same three cases run over each route.
-	for (const route of ['/render/pdf', '/render/stream', '/documents']) {
+	// node:test has no `it.each`: the same cases run over each route.
+	for (const route of ['/render/pdf', '/render/stream', '/render/preview', '/documents']) {
 		const method = route === '/documents' ? 'POST' : 'GET';
 
 		it(`${method} ${route} without parameters renders the default input`, async () => {
@@ -143,6 +157,12 @@ describe('render routes', () => {
 		assert.deepEqual(new Uint8Array(await res.arrayBuffer()), PDF_BYTES);
 	});
 
+	it('GET /render/preview answers the HTML as text/html', async () => {
+		const res = await call('/render/preview');
+		assert.match(res.headers.get('content-type'), /^text\/html/);
+		assert.equal(await res.text(), '<html>template</html>');
+	});
+
 	it('POST /documents answers the descriptor as JSON, with the `id` the demo page reads', async () => {
 		const res = await call('/documents', 'POST');
 		assert.match(res.headers.get('content-type'), /^application\/json/);
@@ -162,6 +182,26 @@ describe('document routes', () => {
 		const res = await call('/documents/doc_1/preview');
 		assert.equal(res.status, 200);
 		assert.deepEqual(await res.json(), { html: '<html>preview</html>', pageCount: 2 });
+	});
+
+	it('GET /documents/{id}/proof answers the proof and its JWS as JSON', async () => {
+		const res = await call('/documents/doc_2/proof');
+		assert.equal(res.status, 200);
+		assert.deepEqual(await res.json(), PROOF);
+	});
+
+	it('GET /documents/{id}/verify looks up the SHA-256 of the stored document', async () => {
+		const res = await call('/documents/doc_2/verify');
+		assert.equal(res.status, 200);
+		assert.deepEqual(await res.json(), { matches: [] });
+		assert.deepEqual(apiCalls().map((c) => c.path), ['/v1/documents/doc_2', '/v1/integrity/verify']);
+		assert.deepEqual(apiCalls()[1].body, { sha256: SHA256 });
+	});
+
+	it('GET /documents/{id}/verify answers 404 when the document has no SHA-256', async () => {
+		const res = await call('/documents/doc_1/verify');
+		assert.equal(res.status, 404);
+		assert.equal(apiCalls().length, 1);
 	});
 
 	it('DELETE /documents/{id} answers 204', async () => {
@@ -202,17 +242,27 @@ describe('document routes', () => {
 	}
 });
 
+it('GET /me answers the identity of the API key as JSON', async () => {
+	const res = await call('/me');
+	assert.equal(res.status, 200);
+	assert.deepEqual(await res.json(), IDENTITY);
+});
+
 describe('without DEMO_ROUTES', () => {
 	const closed = { POLI_PAGE_API_KEY: 'pp_test', POLI_PAGE_BASE_URL: API };
 
 	for (const [method, path] of [
 		['GET', '/render/pdf'],
 		['GET', '/render/stream'],
+		['GET', '/render/preview'],
 		['POST', '/documents'],
 		['GET', '/documents/doc_1'],
 		['GET', '/documents/doc_1/preview'],
 		['GET', '/documents/doc_1/thumbnails'],
+		['GET', '/documents/doc_1/proof'],
+		['GET', '/documents/doc_1/verify'],
 		['DELETE', '/documents/doc_1'],
+		['GET', '/me'],
 	]) {
 		it(`answers ${method} ${path} 404 without calling the API`, async () => {
 			const res = await worker.fetch(new Request(`https://demo.test${path}`, { method }), closed);
@@ -279,11 +329,15 @@ describe('the manifest', () => {
 			[
 				'Render: GET /render/pdf',
 				'Render: GET /render/stream',
+				'Render: GET /render/preview',
 				'Documents: POST /documents',
 				'Documents: GET /documents/{id}',
 				'Documents: GET /documents/{id}/preview',
 				'Documents: GET /documents/{id}/thumbnails',
+				'Documents: GET /documents/{id}/proof',
+				'Documents: GET /documents/{id}/verify',
 				'Documents: DELETE /documents/{id}',
+				'Identity: GET /me',
 				'Errors: GET /errors/not-found',
 			],
 		);
@@ -295,7 +349,7 @@ describe('the manifest', () => {
 		assert.deepEqual(flags['documents-delete'], [undefined, true, true]);
 		assert.deepEqual(
 			manifest.calls.filter((c) => c.needsDocument).map((c) => c.id),
-			['documents-get', 'documents-preview', 'documents-thumbnails', 'documents-delete'],
+			['documents-get', 'documents-preview', 'documents-thumbnails', 'documents-proof', 'documents-verify', 'documents-delete'],
 		);
 	});
 

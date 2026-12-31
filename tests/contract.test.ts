@@ -784,6 +784,11 @@ describe('API surface census', () => {
 		}
 	}, INSTALL_TIMEOUT_MS);
 
+	it('finds the edge demo listing every demo route of the contract', async () => {
+		const file = join('demo', 'edge', 'cloudflare-worker', 'public', 'demo-manifest.json');
+		expect(await census.manifest(root, file)).toEqual([]);
+	}, CASE_TIMEOUT_MS);
+
 	it.each([
 		{
 			where: 'a namespace',
