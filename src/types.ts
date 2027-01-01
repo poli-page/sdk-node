@@ -80,8 +80,8 @@ export type DocumentStorage = 'ephemeral' | 'permanent' | (string & {});
  */
 export interface Diagnostic {
 	/**
-	 * `clipped`, `missing-asset`, `dropped-font` or `missing-character` today. An open set: a value
-	 * the SDK does not know is returned unchanged.
+	 * `clipped`, `missing-asset`, `dropped-font`, `missing-character`, `ignored-attribute` or
+	 * `ignored-style` today. An open set: a value the SDK does not know is returned unchanged.
 	 */
 	kind: string;
 	/** Description of what happened. */
