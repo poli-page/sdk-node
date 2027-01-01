@@ -499,6 +499,8 @@ describe('renderDocument', () => {
 		['a clipped element', [{ kind: 'clipped', message: 'Element is clipped', elementId: 'total' }]],
 		['a missing asset', [{ kind: 'missing-asset', message: 'Asset not found', path: 'images/logo.png' }]],
 		['a dropped font', [{ kind: 'dropped-font', message: 'Font dropped', path: 'fonts/brand.woff2' }]],
+		['an ignored attribute', [{ kind: 'ignored-attribute', message: 'Attribute ignored' }]],
+		['an ignored style', [{ kind: 'ignored-style', message: 'Style ignored' }]],
 		['an unknown kind', [{ kind: 'some-future-kind', message: 'Something new' }]],
 		['no field', undefined],
 	])('returns diagnostics as the API sends them: %s', async (_case, diagnostics) => {

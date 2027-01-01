@@ -21,6 +21,7 @@ Upgrade steps for breaking changes are on the docs site's [migration page](https
 
 ### Changed
 
+- CI and release workflows pin the API contract v0.33.0-dev.2. `diagnostics` gains the kinds `ignored-attribute` and `ignored-style`, returned as the API sends them.
 - Cloudflare Worker demo: `GET /render/preview`, `GET /documents/{id}/proof`, `GET /documents/{id}/verify` and `GET /me`. The contract test now fails when its manifest misses a demo route of the pinned contract.
 - CI and release workflows pin the API contract v0.32.0 (contract format 6). The route `POST /v1/projects/:project/uploads` and the publish route are not exposed by this SDK. In this contract, `documents.thumbnails` no longer raises `OVERAGE_CAP_EXCEEDED`: the reference page of the method drops it.
 - The contract tests require every SDK case of the pinned contract to pass: the list of cases allowed to fail is gone, and `npm test` fails when `POLI_CONTRACT` is not set.
