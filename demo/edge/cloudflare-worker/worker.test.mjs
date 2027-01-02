@@ -222,11 +222,17 @@ describe('document routes', () => {
 		assert.deepEqual(apiCalls()[0].body, {});
 	});
 
-	it('GET /documents/{id}/thumbnails treats empty shortSide and format as unset', async () => {
-		const res = await call('/documents/doc_1/thumbnails?shortSide=&format=');
-		assert.equal(res.status, 200);
-		assert.deepEqual(apiCalls()[0].body, {});
-	});
+	// node:test has no `it.each`: the same case runs over each query.
+	for (const [name, query] of [
+		['treats empty shortSide and format as unset', 'shortSide=&format='],
+		['ignores the deprecated width', 'width=300'],
+	]) {
+		it(`GET /documents/{id}/thumbnails ${name}`, async () => {
+			const res = await call(`/documents/doc_1/thumbnails?${query}`);
+			assert.equal(res.status, 200);
+			assert.deepEqual(apiCalls()[0].body, {});
+		});
+	}
 
 	it('answers an unknown route 404', async () => {
 		const res = await call('/documents/doc_1/nope');

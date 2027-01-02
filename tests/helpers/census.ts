@@ -24,7 +24,8 @@ export interface Census {
 	docs(root: string): Promise<string[]>;
 	/**
 	 * Runs `check-consumer.py manifest` on a demo manifest of the SDK at `root`, for a runtime
-	 * without a filesystem (`--no-file-helper`): one line per problem.
+	 * without a filesystem (`--no-file-helper`): one line per problem. It reads the files of git's
+	 * index, not the working tree: stage a change to have it checked.
 	 */
 	manifest(root: string, file: string): Promise<string[]>;
 	remove(): Promise<void>;
@@ -80,8 +81,22 @@ export async function installCensus(pinPath: string, contractPath: string): Prom
 			}
 			return problems(system, [join(directory, 'check-consumer.py'), 'docs'], root);
 		},
-		manifest: (root, file) =>
-			problems(system, [join(directory, 'check-consumer.py'), 'manifest', '--no-file-helper', file], root),
+		async manifest(root, file) {
+			// The check hashes the bytes of the demo kit, and `core.autocrlf` (Windows) rewrites its
+			// line endings on checkout: run it on the files as git holds them.
+			const copy = await mkdtemp(join(tmpdir(), 'poli-manifest-'));
+			const inDirectory = (cwd: string, ...args: string[]) =>
+				execute('git', ['-c', 'core.autocrlf=false', ...args], { cwd, env });
+			try {
+				await inDirectory(root, 'checkout-index', '--all', `--prefix=${copy}/`);
+				await inDirectory(copy, 'init', '-q');
+				await inDirectory(copy, 'add', '--all', '--force');
+				const args = [join(directory, 'check-consumer.py'), 'manifest', '--no-file-helper', file];
+				return await problems(system, args, copy);
+			} finally {
+				await rm(copy, { recursive: true, force: true });
+			}
+		},
 		remove,
 	};
 }
