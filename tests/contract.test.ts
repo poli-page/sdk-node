@@ -17,6 +17,7 @@
  * Locally: `POLI_CONTRACT=/path/to/contract.json npm test`. A missing contract is an error.
  */
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -25,6 +26,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
+import { promisify } from 'node:util';
 import {
 	PoliPage,
 	PoliPageError,
@@ -34,6 +36,7 @@ import {
 	type VerifyResult,
 } from '../src/index.js';
 import { installCensus, type Census } from './helpers/census.js';
+import { envWithout } from './helpers/env.js';
 
 // ---------------------------------------------------------------------------
 // Contract format 6 (README of poli-page/api-contract)
@@ -787,6 +790,19 @@ describe('API surface census', () => {
 	it('finds the edge demo listing every demo route of the contract', async () => {
 		const file = join('demo', 'edge', 'cloudflare-worker', 'public', 'demo-manifest.json');
 		expect(await census.manifest(root, file)).toEqual([]);
+	}, CASE_TIMEOUT_MS);
+
+	it('accepts the demo kit of a checkout that rewrote its line endings, as on Windows', async () => {
+		const clone = await mkdtemp(join(tmpdir(), 'poli-crlf-'));
+		try {
+			await promisify(execFile)('git', ['clone', '-q', '--config', 'core.autocrlf=true', root, clone], {
+				env: envWithout(/^GIT_/),
+			});
+			const file = join('demo', 'edge', 'cloudflare-worker', 'public', 'demo-manifest.json');
+			expect(await census.manifest(clone, file)).toEqual([]);
+		} finally {
+			await rm(clone, { recursive: true, force: true });
+		}
 	}, CASE_TIMEOUT_MS);
 
 	it.each([
